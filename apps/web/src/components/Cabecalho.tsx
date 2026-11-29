@@ -22,6 +22,7 @@ export async function Cabecalho() {
           <nav className="nav" aria-label="Principal">
             <NavLink href="/painel">Painel</NavLink>
             <NavLink href="/novidades">Novidades</NavLink>
+            <NavLink href="/reportes">Meus reportes</NavLink>
             {admin && <NavLink href="/admin">Admin</NavLink>}
             {demo ? (
               <small>usuário: demo</small>

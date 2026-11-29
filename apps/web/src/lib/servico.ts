@@ -1,7 +1,7 @@
 import { chaveDisciplina, corrigir, gerarRelatorio, gerarRelatorioAcumulado, montarSimulado, pesosDoEdital, pontuacaoDoEdital, selecionar } from "@concurso/engine";
-import type { PoliticaElegibilidade, Relatorio } from "@concurso/engine";
+import type { Letra, PoliticaElegibilidade, Relatorio } from "@concurso/engine";
 import { ErroDeNegocio, LIMITE_REGISTRO_RESUMO, LIMITE_REGISTRO_TITULO, LIMITE_REPORTE_TEXTO, MOTIVOS_REPORTE, TIPOS_PUBLICAVEIS } from "./tipos.ts";
-import type { MotivoReporte, TipoRegistro, Repositorio, RepositorioAdmin, ResolucaoReporte, RespostaEntrada, ResultadoGravacao, ResultadoReporte, SimuladoParaTela } from "./tipos.ts";
+import type { CorrecaoEntrada, MotivoReporte, TipoRegistro, Repositorio, RepositorioAdmin, ResolucaoReporte, RespostaEntrada, ResultadoGravacao, ResultadoReporte, SimuladoParaTela } from "./tipos.ts";
 
 export const TAMANHOS_PERMITIDOS = [5, 10, 20, 30, 50] as const;
 
@@ -114,24 +114,75 @@ export async function panorama(repo: Repositorio, usuarioId: string, slug: strin
   return gerarRelatorioAcumulado(sessoes, edital ? { edital, pontuacao: pontuacaoDoEdital(edital.prova) } : {});
 }
 
-/** Reporte do aluno: valida a entrada e grava. A questão é derivada do próprio simulado (o cliente só diz a posição). */
-export async function reportarQuestao(repo: Repositorio, usuarioId: string, simuladoId: string, posicao: number, motivo: string, texto: string): Promise<ResultadoReporte> {
+/**
+ * Reporte do aluno: valida a entrada e grava. A questão é derivada do próprio simulado (o cliente só diz a posição e,
+ * se quiser, a letra que viu); versão, ordem exibida e alternativa marcada são lidas no banco, nunca do navegador.
+ */
+export async function reportarQuestao(repo: Repositorio, usuarioId: string, simuladoId: string, posicao: number, motivo: string, texto: string, letra = ""): Promise<ResultadoReporte> {
   if (!(MOTIVOS_REPORTE as readonly string[]).includes(motivo)) throw new ErroDeNegocio("Escolha o motivo do reporte.");
   const limpo = texto.trim();
   if (limpo.length > LIMITE_REPORTE_TEXTO) throw new ErroDeNegocio(`Descreva em até ${LIMITE_REPORTE_TEXTO} caracteres.`);
   if (motivo === "outro" && limpo.length < 5) throw new ErroDeNegocio("Em \"Outro problema\", conte em poucas palavras o que você viu.");
+  if (letra !== "" && !["A", "B", "C", "D", "E"].includes(letra)) throw new ErroDeNegocio("Escolha uma das alternativas da questão, ou deixe em branco.");
   if (!Number.isInteger(posicao) || posicao < 1) return "posicao_invalida";
-  return repo.reportarQuestao(usuarioId, simuladoId, posicao, motivo as MotivoReporte, limpo === "" ? null : limpo);
+  return repo.reportarQuestao(usuarioId, simuladoId, posicao, motivo as MotivoReporte, limpo === "" ? null : limpo, letra === "" ? null : (letra as Letra));
 }
 
-/** Resolução pelo administrador. A justificativa é obrigatória nos dois casos (fica registrada). */
-export async function resolverReporte(repo: RepositorioAdmin, adminId: string, id: number, resolucao: string, justificativa: string): Promise<number> {
+function textoOpcional(t: string | null | undefined, nome: string): string | null {
+  const x = (t ?? "").trim();
+  if (x === "") return null;
+  if (x.length < 3) throw new ErroDeNegocio(`${nome}: escreva pelo menos algumas palavras, ou deixe em branco.`);
+  if (x.length > LIMITE_REPORTE_TEXTO) throw new ErroDeNegocio(`${nome}: até ${LIMITE_REPORTE_TEXTO} caracteres.`);
+  return x;
+}
+
+function validarId(id: number) {
+  if (!Number.isInteger(id) || id < 1) throw new ErroDeNegocio("Reporte inválido.");
+}
+
+/**
+ * Resolução sem mudar o conteúdo: manter (improcedente) ou retirar (procedente). A justificativa é a nota interna, obrigatória.
+ * A resposta ao aluno é opcional: sem ela, quem reportou lê um texto padrão.
+ */
+export async function resolverReporte(repo: RepositorioAdmin, adminId: string, id: number, resolucao: string, justificativa: string, respostaAluno = ""): Promise<number> {
   if (resolucao !== "justificado" && resolucao !== "questao_retirada") throw new ErroDeNegocio("Escolha: manter a questão com justificativa ou retirá-la.");
   const j = justificativa.trim();
   if (j.length < 3) throw new ErroDeNegocio("Escreva a justificativa (pelo menos algumas palavras).");
   if (j.length > LIMITE_REPORTE_TEXTO) throw new ErroDeNegocio(`A justificativa pode ter até ${LIMITE_REPORTE_TEXTO} caracteres.`);
-  if (!Number.isInteger(id) || id < 1) throw new ErroDeNegocio("Reporte inválido.");
-  return repo.resolverReporte(id, adminId, resolucao as ResolucaoReporte, j);
+  validarId(id);
+  return repo.resolverReporte(id, adminId, resolucao, j, textoOpcional(respostaAluno, "Resposta ao aluno"));
+}
+
+export async function iniciarAnalise(repo: RepositorioAdmin, adminId: string, id: number): Promise<number> {
+  validarId(id);
+  return repo.iniciarAnalise(id, adminId);
+}
+
+/**
+ * Correção a partir de um reporte procedente. Mesmo número de alternativas da versão atual (a ordem embaralhada dos
+ * simulados já feitos continua valendo); gabarito obrigatório, a não ser que a questão seja anulada.
+ */
+export async function corrigirQuestao(repo: RepositorioAdmin, adminId: string, id: number, entrada: CorrecaoEntrada, respostaAluno: string, nota = ""): Promise<number> {
+  validarId(id);
+  const enunciado = entrada.enunciado.trim();
+  if (enunciado === "") throw new ErroDeNegocio("O enunciado não pode ficar vazio.");
+  const alternativas = entrada.alternativas.map((a) => a.trim());
+  if (alternativas.length < 2 || alternativas.some((a) => a === "")) throw new ErroDeNegocio("Preencha todas as alternativas.");
+  const anulada = !!entrada.anulada;
+  const correta = entrada.correta;
+  if (correta !== null && (!Number.isInteger(correta) || correta < 0 || correta >= alternativas.length)) throw new ErroDeNegocio("O gabarito precisa ser uma das alternativas.");
+  if (!anulada && correta === null) throw new ErroDeNegocio("Escolha o gabarito, ou marque a questão como anulada.");
+  const resposta = textoOpcional(respostaAluno, "Resposta ao aluno");
+  if (!resposta) throw new ErroDeNegocio("Escreva a resposta ao aluno: ele vê essa mensagem nos reportes dele.");
+  const limpo: CorrecaoEntrada = {
+    enunciado,
+    textoApoio: (entrada.textoApoio ?? "").trim() || null,
+    alternativas,
+    correta,
+    anulada,
+    comentario: (entrada.comentario ?? "").trim() || null,
+  };
+  return repo.corrigirQuestao(id, adminId, limpo, resposta, textoOpcional(nota, "Nota interna"));
 }
 
 /** Publica no registro de alterações (só administrador). Texto para o aluno: não colar enunciado, gabarito nem justificativas internas. */

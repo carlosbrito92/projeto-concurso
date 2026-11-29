@@ -25,6 +25,17 @@ export async function exigirAdmin(): Promise<string> {
   return id;
 }
 
+/** Para rotas de API (route handlers): o mesmo critério de `exigirAdmin()`, sem redirecionar. Null = não é admin (responder 404). */
+export async function adminIdOuNulo(): Promise<string | null> {
+  if (modoDemo()) return USUARIO_DEMO;
+  try {
+    const { userId } = await auth();
+    return userId && ehAdminId(userId, process.env.ADMIN_USER_IDS) ? userId : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Único caminho para as operações de administrador: só existe depois de `exigirAdmin()`. */
 export async function repoAdmin(): Promise<{ repo: RepositorioAdmin; adminId: string }> {
   const adminId = await exigirAdmin();

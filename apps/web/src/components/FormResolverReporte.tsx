@@ -15,7 +15,10 @@ function Enviar() {
   );
 }
 
-/** Justificar (mantém a questão) ou retirar (inativa a questão e fecha os reportes abertos dela). A justificativa é obrigatória. */
+/**
+ * Justificar (mantém a questão) ou retirar (inativa a questão e fecha os reportes abertos dela). A justificativa é a nota
+ * interna, obrigatória; a resposta ao aluno é opcional (sem ela vai um texto padrão) e é o que quem reportou lê.
+ */
 export function FormResolverReporte({ id }: { id: number }) {
   const [estado, acao] = useActionState<EstadoResolucao, FormData>(resolverReporteAction, { erro: null, feito: false });
   return (
@@ -27,8 +30,13 @@ export function FormResolverReporte({ id }: { id: number }) {
         <div className="marcador"><input type="radio" id={`r${id}-r`} name="resolucao" value="questao_retirada" /><label htmlFor={`r${id}-r`}>Retirar a questão (sai dos novos simulados; fecha os outros reportes dela)</label></div>
       </fieldset>
       <div className="campo">
-        <label htmlFor={`j${id}`}>Justificativa (obrigatória)</label>
+        <label htmlFor={`j${id}`}>Justificativa interna (obrigatória, só administradores veem)</label>
         <textarea id={`j${id}`} name="justificativa" required minLength={3} maxLength={LIMITE_REPORTE_TEXTO} />
+      </div>
+      <div className="campo">
+        <label htmlFor={`ra${id}`}>Resposta ao aluno (opcional)</label>
+        <textarea id={`ra${id}`} name="resposta" maxLength={LIMITE_REPORTE_TEXTO} aria-describedby={`ra${id}-ajuda`} />
+        <small id={`ra${id}-ajuda`} className="suave">Quem reportou lê isso em Meus reportes. Sem texto, vai uma mensagem padrão. Não cole o gabarito.</small>
       </div>
       {estado.erro && <div className="erro-campo" role="alert">{estado.erro}</div>}
       <div><Enviar /></div>

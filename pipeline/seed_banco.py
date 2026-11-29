@@ -124,6 +124,25 @@ def montar() -> tuple[list[dict], dict, list[str]]:
     return cmds, cont, avisos
 
 
+def sem_corrigidas(cmds: list[dict], corrigidas: set[str]) -> list[dict]:
+    """Questão corrigida pelo administrador a partir de um reporte (corrigida_em preenchido) não é sobrescrita pela carga:
+    o banco tem a versão corrigida e o JSON do Git ainda não. Leve a correção para o questoes.json (ver CLAUDE.md)."""
+    if not corrigidas:
+        return cmds
+    print(f"  preservando {len(corrigidas)} questão(ões) corrigida(s) pelo administrador (leve a correção para o JSON): {', '.join(sorted(corrigidas))}")
+
+    def da_questao(c: dict) -> str | None:
+        if "status" in c:
+            return c["id"]
+        if c["t"] == "questao":
+            return c["linha"]["id"]
+        if c["t"] == "questao_gabarito":
+            return c["linha"]["questao_id"]
+        return None
+
+    return [c for c in cmds if da_questao(c) not in corrigidas]
+
+
 def aplicar_rest(cmds: list[dict], base: str, chave: str) -> None:
     """Grava via PostgREST (chave secreta ignora RLS). Não é transacional: é idempotente, então basta rodar de novo."""
     import urllib.request
@@ -160,6 +179,15 @@ def aplicar_rest(cmds: list[dict], base: str, chave: str) -> None:
             break
     if inativas:
         print(f"  preservando {len(inativas)} questão(ões) retirada(s) pelo administrador")
+    corrigidas = set()
+    for k in range(0, 10**6, 1000):
+        r = urllib.request.Request(f"{base}/rest/v1/questao?select=id&corrigida_em=not.is.null&order=id&limit=1000&offset={k}", headers={"apikey": chave})
+        with urllib.request.urlopen(r, timeout=60) as resp:
+            lote_ids = [x["id"] for x in json.loads(resp.read())]
+        corrigidas.update(lote_ids)
+        if len(lote_ids) < 1000:
+            break
+    cmds = sem_corrigidas(cmds, corrigidas)
 
     status: dict[str, list[str]] = {}
     for c in cmds:
@@ -222,6 +250,8 @@ def main() -> int:
 
     with psycopg.connect(url) as conn:
         with conn.transaction():
+            corrigidas = {r[0] for r in conn.execute("select id from public.questao where corrigida_em is not null").fetchall()}
+            cmds = sem_corrigidas(cmds, corrigidas)
             for c in cmds:
                 if "status" in c:
                     conn.execute("update public.questao set status = %(s)s where id = %(id)s and status <> 'inativa'", {"s": c["status"], "id": c["id"]})

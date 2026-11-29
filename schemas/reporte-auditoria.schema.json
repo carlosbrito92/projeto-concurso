@@ -1,0 +1,170 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://projeto-concurso/schemas/reporte-auditoria.schema.json",
+  "title": "Auditoria de um reporte de questão",
+  "description": "Documento gerado por public.auditoria_reporte_json(id) (e pelo repositório em memória nos testes). Diz exatamente qual concurso, qual questão e versão, qual alternativa o aluno viu e reportou, o que foi decidido e o que mudou. Índices de alternativa são sempre os da questão original (0 = primeira); letras são as que o aluno viu na tela, depois do embaralhamento.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "reporteId", "status", "criadoEm", "reportante", "concurso", "questao", "contextoSimulado",
+               "alternativaReportada", "motivo", "texto", "analise", "decisao", "correcao", "eventos"],
+  "properties": {
+    "schemaVersion": { "const": "1" },
+    "reporteId": { "type": "integer", "minimum": 1 },
+    "status": { "$ref": "#/$defs/status" },
+    "criadoEm": { "type": "string", "format": "date-time" },
+    "reportante": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["usuarioId"],
+      "properties": {
+        "usuarioId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "ID do Clerk. Depois de apagar a conta (LGPD) vira apagado-<reporteId> e o texto livre some."
+        }
+      }
+    },
+    "concurso": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["slug", "orgao", "banca", "cargo", "ano", "provaSlug", "numeroNaProva"],
+      "properties": {
+        "slug": { "type": "string" },
+        "orgao": { "type": ["string", "null"] },
+        "banca": { "type": ["string", "null"] },
+        "cargo": { "type": ["string", "null"] },
+        "ano": { "type": ["integer", "null"] },
+        "provaSlug": { "type": ["string", "null"] },
+        "numeroNaProva": { "type": ["integer", "null"] }
+      }
+    },
+    "questao": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "versaoVista", "hashVersao", "tipo", "origemTipo"],
+      "properties": {
+        "id": { "type": "string" },
+        "versaoVista": {
+          "type": ["integer", "null"],
+          "minimum": 1,
+          "description": "Versão que o aluno viu no simulado. Null em reporte anterior ao versionamento, ou feito fora de um simulado."
+        },
+        "hashVersao": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$", "description": "SHA-256 do conteúdo da versão vista." },
+        "tipo": { "type": "string" },
+        "origemTipo": { "type": ["string", "null"] }
+      }
+    },
+    "contextoSimulado": {
+      "description": "Null quando o reporte não veio de um item de simulado (reportes antigos).",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["simuladoId", "posicao", "ordemExibida", "marcada"],
+          "properties": {
+            "simuladoId": { "type": ["string", "null"], "description": "UUID do simulado. Null depois que o simulado foi apagado (LGPD)." },
+            "posicao": { "type": "integer", "minimum": 1 },
+            "ordemExibida": {
+              "type": "array",
+              "items": { "type": "integer", "minimum": 0, "maximum": 4 },
+              "description": "ordemExibida[i] = índice original da alternativa mostrada na letra i (A = 0)."
+            },
+            "marcada": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/alternativa" }], "description": "O que o aluno marcou, se marcou." }
+          }
+        }
+      ]
+    },
+    "alternativaReportada": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/alternativa" }] },
+    "motivo": { "enum": ["gabarito", "enunciado", "assunto", "vigencia", "imagem", "outro"] },
+    "texto": { "type": ["string", "null"] },
+    "analise": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["iniciadaEm", "revisorId"],
+          "properties": { "iniciadaEm": { "type": "string", "format": "date-time" }, "revisorId": { "type": "string" } }
+        }
+      ]
+    },
+    "decisao": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["resultado", "decididaEm", "revisorId", "respostaAoAluno", "notaInterna"],
+          "properties": {
+            "resultado": { "enum": ["procedente", "improcedente"] },
+            "acao": { "enum": ["questao_retirada", "questao_corrigida", "questao_anulada"], "description": "Ausente quando a questão foi mantida." },
+            "decididaEm": { "type": "string", "format": "date-time" },
+            "revisorId": { "type": "string" },
+            "respostaAoAluno": { "type": ["string", "null"], "description": "O que o aluno lê em Meus reportes. Null em reportes antigos." },
+            "notaInterna": { "type": ["string", "null"], "description": "Justificativa interna; o aluno nunca vê." }
+          }
+        }
+      ]
+    },
+    "correcao": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["versaoAnterior", "versaoNova", "hashNovo", "corrigidaEm", "revisorId", "mudancas"],
+          "properties": {
+            "versaoAnterior": { "type": "integer", "minimum": 1 },
+            "versaoNova": { "type": "integer", "minimum": 2 },
+            "hashNovo": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$", "description": "Null só no repositório em memória." },
+            "corrigidaEm": { "type": "string", "format": "date-time" },
+            "revisorId": { "type": "string" },
+            "mudancas": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["campo", "antes", "depois"],
+                "properties": {
+                  "campo": { "enum": ["enunciado", "textoApoio", "comentario", "anulada", "imagens", "gabarito", "alternativa"] },
+                  "indice": { "type": "integer", "minimum": 0, "description": "Só em campo = alternativa: índice original." },
+                  "antes": {},
+                  "depois": {}
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "eventos": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Histórico somente-inclusão, em ordem.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tipo", "em", "autor", "nota"],
+        "properties": {
+          "tipo": { "enum": ["aberto", "em_analise", "procedente", "improcedente", "questao_corrigida", "questao_retirada", "questao_anulada", "reaberto"] },
+          "em": { "type": "string", "format": "date-time" },
+          "autor": { "type": "string", "description": "ID do revisor, 'aluno' ou 'sistema'. Nunca o ID do aluno." },
+          "nota": { "type": ["string", "null"] }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "status": { "enum": ["aberto", "em_analise", "procedente", "improcedente"] },
+    "alternativa": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["letraExibida", "indiceOriginal"],
+      "properties": {
+        "letraExibida": { "enum": ["A", "B", "C", "D", "E"] },
+        "indiceOriginal": { "type": "integer", "minimum": 0, "maximum": 4 }
+      }
+    }
+  }
+}

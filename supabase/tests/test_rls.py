@@ -100,6 +100,14 @@ class Base(unittest.TestCase):
             finally:
                 c.rollback()
 
+    def limpar_reportes(self, onde="true", params=()):
+        """Apaga reportes de teste. reporte_evento é somente-inclusão e aponta para o reporte, então só dá para limpar
+        no banco descartável, com os gatilhos desligados (session_replication_role = replica)."""
+        with self.admin.transaction():
+            self.admin.execute("set local session_replication_role = replica")
+            self.admin.execute(f"delete from reporte_evento where reporte_id in (select id from reporte_questao where {onde})", params)
+            self.admin.execute(f"delete from reporte_questao where {onde}", params)
+
     def negado(self, papel, usuario, sql, params=()):
         """Passa se o banco recusa (privilégio/RLS) OU se nenhuma linha é afetada/visível."""
         with self.como(papel, usuario) as c:
@@ -121,7 +129,8 @@ SIM_A_FIM = "00000000-0000-0000-0000-0000000000a2"
 class AcessoAnonimo(Base):
     def test_anon_nao_le_nada(self):
         for t in ("concurso", "disciplina", "item_edital", "banca_perfil", "prova", "questao", "questao_gabarito", "simulado",
-                  "simulado_item", "simulado_gabarito", "resposta", "relatorio_simulado", "reporte_questao", "usuario_concurso"):
+                  "simulado_item", "simulado_gabarito", "resposta", "relatorio_simulado", "reporte_questao", "usuario_concurso",
+                  "reporte_evento", "questao_versao"):
             with self.subTest(tabela=t):
                 with self.como("anon") as c:
                     with self.assertRaises(E.InsufficientPrivilege):
@@ -241,7 +250,7 @@ class ReportesEPerfil(Base):
             with self.como("authenticated", "user_A") as c:
                 self.assertEqual(c.execute("select count(*) from reporte_questao").fetchone()[0], 0)
         finally:
-            self.admin.execute("delete from reporte_questao where usuario_id = 'user_B'")
+            self.limpar_reportes("usuario_id = 'user_B'")
 
     def test_usuario_concurso_proprio_e_isolado(self):
         with self.como("authenticated", "user_A") as c:
@@ -256,7 +265,7 @@ class ResolucaoDeReportes(Base):
                                   (usuario, questao, motivo)).fetchone()[0]
 
     def tearDown(self):
-        self.admin.execute("delete from reporte_questao")
+        self.limpar_reportes()
         self.admin.execute("update questao set status = 'ativa' where id = 'Q000001'")
 
     def test_aluno_ve_o_proprio_reporte_mas_nao_a_justificativa(self):
@@ -467,7 +476,6 @@ class PontuacaoDoConcurso(Base):
     def test_item_certo_errado_com_duas_alternativas_e_aceito(self):
         self.admin.execute("insert into questao (id, schema_version, concurso_slug, tipo, enunciado, alternativas, disciplina_ids, disciplina_nome, origem_tipo) values ('Q059901','3.0','c1','CertoErrado','Item de teste',%s::jsonb,'{D01}','d','prova_real')", (json.dumps(["Certo", "Errado"]),))
         self.admin.execute("insert into questao_gabarito (questao_id, correta) values ('Q059901', 1)")
-        self.admin.execute("delete from questao where id = 'Q059901'")
 
 
 class Lgpd(Base):
@@ -483,13 +491,142 @@ class Lgpd(Base):
         sid = "00000000-0000-0000-0000-0000000000c1"
         self.admin.execute("insert into simulado (id, usuario_id, concurso_slug, seed) values (%s,'user_Z','c1','s')", (sid,))
         self.admin.execute("insert into simulado_item (simulado_id, posicao, questao_id, ordem, payload) values (%s,1,'Q000001','{0}','{}')", (sid,))
-        self.admin.execute("insert into reporte_questao (usuario_id, questao_id, motivo) values ('user_Z','Q000001','outro')")
+        rid = self.admin.execute("insert into reporte_questao (usuario_id, simulado_id, posicao, motivo, texto) values ('user_Z',%s,1,'outro','texto livre do aluno') returning id", (sid,)).fetchone()[0]
         with self.como("service_role") as c:
             c.execute("select public.apagar_dados_usuario('user_Z')")
             self.assertEqual(c.execute("select count(*) from simulado where usuario_id = 'user_Z'").fetchone()[0], 0)
             self.assertEqual(c.execute("select count(*) from simulado_item where simulado_id = %s", (sid,)).fetchone()[0], 0)
             self.assertEqual(c.execute("select count(*) from reporte_questao where usuario_id = 'user_Z'").fetchone()[0], 0)
             self.assertEqual(c.execute("select count(*) from simulado where usuario_id = 'user_A'").fetchone()[0], 2, "não apagou o de outros")
+            # O reporte fica para a auditoria, sem o ID do aluno, sem o texto livre e sem o vínculo com o simulado apagado.
+            self.assertEqual(c.execute("select usuario_id, texto, simulado_id, questao_id from reporte_questao where id = %s", (rid,)).fetchone(),
+                             (f"apagado-{rid}", None, None, "Q000001"))
+            self.assertEqual(c.execute("select count(*) from reporte_evento where reporte_id = %s", (rid,)).fetchone()[0], 1)
+
+
+class AuditoriaDeReportes(Base):
+    """Contexto derivado no banco, ciclo de vida do reporte, versões da questão e histórico imutável."""
+
+    CONTEUDO_V1 = {"enunciado": "Enunciado sintetico", "textoApoio": None, "alternativas": list("abcde"), "correta": 2, "anulada": False, "comentario": "SEGREDO"}
+
+    def tearDown(self):
+        self.limpar_reportes()
+
+    def _reporte(self, usuario="user_A", simulado=None, posicao=None, letra=None, questao="Q000001"):
+        return self.admin.execute(
+            "insert into reporte_questao (usuario_id, questao_id, simulado_id, posicao, letra_reportada, motivo, texto) values (%s,%s,%s,%s,%s,'gabarito','x') returning id",
+            (usuario, questao, simulado, posicao, letra)).fetchone()[0]
+
+    def test_reporte_do_aluno_deriva_o_contexto_do_simulado(self):
+        with self.como("authenticated", "user_A") as c:
+            c.execute("insert into resposta (simulado_id, posicao, letra) values (%s,1,'B')", (SIM_A,))
+            c.execute("insert into reporte_questao (simulado_id, posicao, letra_reportada, motivo, texto) values (%s,1,'D','gabarito','acho que é a D')", (SIM_A,))
+            c.execute("reset role")
+            linha = c.execute("select usuario_id, questao_id, questao_versao, ordem_exibida, indice_marcado, indice_reportado, status from reporte_questao").fetchone()
+            eventos = c.execute("select tipo, autor from reporte_evento").fetchall()
+        self.assertEqual(linha, ("user_A", "Q000001", 1, [0, 1, 2, 3, 4], 1, 3, "aberto"))
+        self.assertEqual(eventos, [("aberto", "aluno")])
+
+    def test_nao_reporta_item_de_simulado_alheio_nem_inexistente(self):
+        for sim, pos in ((SIM_B, 1), (SIM_A, 9)):
+            with self.subTest(simulado=sim, posicao=pos), self.como("authenticated", "user_A") as c:
+                with self.assertRaises(E.InsufficientPrivilege):
+                    c.execute("insert into reporte_questao (simulado_id, posicao, motivo) values (%s,%s,'gabarito')", (sim, pos))
+
+    def test_contexto_enviado_pelo_cliente_nao_e_aceito(self):
+        with self.como("authenticated", "user_A") as c:  # sem simulado, posição e letra são descartadas
+            c.execute("insert into reporte_questao (questao_id, posicao, letra_reportada, motivo) values ('Q000001',3,'A','gabarito')")
+            c.execute("reset role")
+            self.assertEqual(c.execute("select posicao, letra_reportada, questao_versao from reporte_questao").fetchone(), (None, None, None))
+        for coluna in ("questao_versao", "ordem_exibida", "indice_reportado", "indice_marcado", "status", "resposta_aluno", "versao_corrigida"):
+            with self.subTest(coluna=coluna), self.como("authenticated", "user_A") as c:
+                with self.assertRaises(E.InsufficientPrivilege):
+                    c.execute(f"insert into reporte_questao (questao_id, motivo, {coluna}) values ('Q000001','gabarito',null)")
+
+    def test_aluno_le_status_e_resposta_mas_nao_historico_nem_funcoes(self):
+        rid = self._reporte()
+        self.admin.execute("select public.resolver_reporte(%s,'justificado','Nota interna.','admin_1','Conferimos: o gabarito está certo.')", (rid,))
+        with self.como("authenticated", "user_A") as c:
+            self.assertEqual(c.execute("select status, resposta_aluno from reporte_questao").fetchone(), ("improcedente", "Conferimos: o gabarito está certo."))
+        for sql in ("select * from reporte_evento", "select * from questao_versao", "select public.iniciar_analise(1,'user_A')",
+                    "select public.auditoria_reporte_json(1)", "select public.corrigir_questao(1,'{}'::jsonb,'resposta',null,'user_A')"):
+            for papel, usuario in (("authenticated", "user_A"), ("anon", None)):
+                with self.subTest(sql=sql, papel=papel), self.como(papel, usuario) as c:
+                    with self.assertRaises(E.InsufficientPrivilege):
+                        c.execute(sql)
+
+    def test_iniciar_analise_so_vale_uma_vez(self):
+        rid = self._reporte()
+        with self.como("service_role") as c:
+            self.assertEqual(c.execute("select public.iniciar_analise(%s,'admin_1')", (rid,)).fetchone()[0], 1)
+            self.assertEqual(c.execute("select public.iniciar_analise(%s,'admin_2')", (rid,)).fetchone()[0], 0)
+            self.assertEqual(c.execute("select status, analise_por from reporte_questao where id = %s", (rid,)).fetchone(), ("em_analise", "admin_1"))
+            self.assertEqual(c.execute("select array_agg(tipo order by id) from reporte_evento where reporte_id = %s", (rid,)).fetchone()[0], ["aberto", "em_analise"])
+
+    def test_corrigir_grava_versao_nova_e_preserva_a_que_o_aluno_viu(self):
+        rid = self._reporte(simulado=SIM_A, posicao=1, letra="D")
+        nova = dict(self.CONTEUDO_V1, enunciado="Enunciado corrigido", correta=3, comentario="O gabarito oficial é a D.")
+        with self.como("service_role") as c:
+            self.assertEqual(c.execute("select public.corrigir_questao(%s,%s::jsonb,'Você tinha razão: o gabarito é a D.',null,'admin_1')", (rid, json.dumps(nova))).fetchone()[0], 2)
+            self.assertEqual(c.execute("select versao_atual, corrigida_em is not null, enunciado from questao where id = 'Q000001'").fetchone(), (2, True, "Enunciado corrigido"))
+            self.assertEqual(c.execute("select correta from questao_gabarito where questao_id = 'Q000001'").fetchone()[0], 3)
+            self.assertEqual(c.execute("select versao, origem, reporte_id from questao_versao where questao_id = 'Q000001' order by versao").fetchall(),
+                             [(1, "carga", None), (2, "correcao_reporte", rid)])
+            self.assertEqual(c.execute("select status, resolucao, questao_versao, versao_corrigida from reporte_questao where id = %s", (rid,)).fetchone(),
+                             ("procedente", "questao_corrigida", 1, 2))
+            self.assertEqual(c.execute("select questao_versao from simulado_item where simulado_id = %s and posicao = 1", (SIM_A,)).fetchone()[0], 1, "simulado feito não muda")
+            self.assertEqual(c.execute("insert into simulado_item (simulado_id, posicao, questao_id, ordem, payload) values (%s,2,'Q000001','{0,1,2,3,4}','{}') returning questao_versao",
+                                       (SIM_A_FIM,)).fetchone()[0], 2, "simulado novo pega a versão corrigida")
+            tipo, resumo = c.execute("select tipo, resumo from registro_alteracao order by id desc limit 1").fetchone()
+            self.assertEqual(tipo, "correcao")
+            self.assertNotIn("Enunciado", resumo, "nunca o texto da questão")
+            doc = c.execute("select public.auditoria_reporte_json(%s)", (rid,)).fetchone()[0]
+            self.assertEqual(c.execute("select public.corrigir_questao(%s,%s::jsonb,'De novo.',null,'admin_1')", (rid, json.dumps(nova))).fetchone()[0], 0, "reporte já fechado")
+        self.assertEqual(doc["questao"]["versaoVista"], 1)
+        self.assertRegex(doc["questao"]["hashVersao"], "^[0-9a-f]{64}$")
+        self.assertEqual(doc["alternativaReportada"], {"letraExibida": "D", "indiceOriginal": 3})
+        self.assertEqual(doc["decisao"]["respostaAoAluno"], "Você tinha razão: o gabarito é a D.")
+        self.assertEqual((doc["correcao"]["versaoAnterior"], doc["correcao"]["versaoNova"]), (1, 2))
+        self.assertEqual({m["campo"] for m in doc["correcao"]["mudancas"]}, {"enunciado", "gabarito", "comentario"})
+        self.assertEqual([e["tipo"] for e in doc["eventos"]], ["aberto", "procedente", "questao_corrigida"])
+
+    def test_auditoria_sai_tambem_sem_correcao(self):
+        aberto, mantido = self._reporte(), self._reporte(usuario="user_B")
+        self.admin.execute("select public.resolver_reporte(%s,'justificado','Conferido.','admin_1','Mantida.')", (mantido,))
+        with self.como("service_role") as c:
+            doc_aberto = c.execute("select public.auditoria_reporte_json(%s)", (aberto,)).fetchone()[0]
+            doc_mantido = c.execute("select public.auditoria_reporte_json(%s)", (mantido,)).fetchone()[0]
+            self.assertIsNone(c.execute("select public.auditoria_reporte_json(999999)").fetchone()[0])
+        self.assertEqual((doc_aberto["status"], doc_aberto["decisao"], doc_aberto["correcao"]), ("aberto", None, None))
+        self.assertEqual((doc_mantido["decisao"]["resultado"], doc_mantido["decisao"]["respostaAoAluno"], doc_mantido["correcao"]), ("improcedente", "Mantida.", None))
+
+    def test_corrigir_sem_mudanca_ou_sem_resposta_e_recusado(self):
+        rid = self._reporte()
+        for conteudo, resposta in ((self.CONTEUDO_V1, "Resposta ao aluno."), (dict(self.CONTEUDO_V1, correta=4), ""),
+                                   (dict(self.CONTEUDO_V1, correta=None), "Resposta ao aluno."), (dict(self.CONTEUDO_V1, alternativas=["a", "b"]), "Resposta.")):
+            with self.subTest(conteudo=conteudo, resposta=resposta), self.como("service_role") as c:
+                with self.assertRaises(E.RaiseException):
+                    c.execute("select public.corrigir_questao(%s,%s::jsonb,%s,null,'admin_1')", (rid, json.dumps(conteudo), resposta))
+        self.assertEqual(self.admin.execute("select status, versao_atual from reporte_questao r join questao q on q.id = r.questao_id where r.id = %s", (rid,)).fetchone(), ("aberto", 1))
+
+    def test_anular_dispensa_o_gabarito(self):
+        rid = self._reporte()
+        with self.como("service_role") as c:
+            c.execute("select public.corrigir_questao(%s,%s::jsonb,'A questão foi anulada.',null,'admin_1')", (rid, json.dumps(dict(self.CONTEUDO_V1, correta=None, anulada=True))))
+            self.assertEqual(c.execute("select anulada from questao where id = 'Q000001'").fetchone()[0], True)
+            self.assertEqual(c.execute("select status, resolucao from reporte_questao where id = %s", (rid,)).fetchone(), ("procedente", "questao_anulada"))
+
+    def test_historico_e_versoes_sao_imutaveis(self):
+        self._reporte()
+        for sql in ("update reporte_evento set autor = 'x'", "delete from reporte_evento", "truncate reporte_evento",
+                    "update questao_versao set criado_por = 'x'", "delete from questao_versao"):
+            with self.subTest(sql=sql), self.como("service_role") as c:
+                with self.assertRaises(E.RaiseException):
+                    c.execute(sql)
+
+    def test_questao_com_historico_nao_pode_ser_apagada(self):
+        with self.assertRaises(E.ForeignKeyViolation):  # questao_versao segura a questão: retire com status 'inativa'
+            self.admin.execute("delete from questao where id = 'Q000002'")
 
 
 class InvariantesDoConteudo(Base):
@@ -521,7 +658,6 @@ class InvariantesDoConteudo(Base):
     def test_ativa_valida_passa(self):
         self._inserir("Q000014", "ativa", "liberada", "revisado")
         self.assertEqual(self.admin.execute("select status from questao where id='Q000014'").fetchone()[0], "ativa")
-        self.admin.execute("delete from questao where id = 'Q000014'")
 
     def test_item_edital_aceita_hierarquia_e_rejeita_pai_inexistente(self):
         self.admin.execute("insert into item_edital (concurso_slug, id, disciplina_id, numero, texto, pai, pagina, ordem) values ('c1','D01:1.1','D01','1.1','Filho','D01:1',1,2)")

@@ -78,8 +78,30 @@ export const LIMITE_REPORTES_DIA = 20;
 
 export type ResultadoReporte = "ok" | "ja_reportado" | "limite" | "inexistente" | "posicao_invalida";
 
-export type ResolucaoReporte = "justificado" | "questao_retirada";
-export const ROTULO_RESOLUCAO: Record<ResolucaoReporte, string> = { justificado: "justificado (questão mantida)", questao_retirada: "questão retirada" };
+export const STATUS_REPORTE = ["aberto", "em_analise", "procedente", "improcedente"] as const;
+export type StatusReporte = (typeof STATUS_REPORTE)[number];
+export const ROTULO_STATUS_REPORTE: Record<StatusReporte, string> = { aberto: "Na fila", em_analise: "Em análise", procedente: "Procedente", improcedente: "Improcedente" };
+
+/** Decisões possíveis. "justificado" e "questao_retirada" passam por resolver_reporte; corrigida e anulada, por corrigir_questao. */
+export type ResolucaoReporte = "justificado" | "questao_retirada" | "questao_corrigida" | "questao_anulada";
+export const ROTULO_RESOLUCAO: Record<ResolucaoReporte, string> = {
+  justificado: "justificado (questão mantida)",
+  questao_retirada: "questão retirada",
+  questao_corrigida: "questão corrigida",
+  questao_anulada: "questão anulada",
+};
+
+/** Conteúdo versionado da questão, como o administrador edita ao corrigir. `correta` é o índice original (0 = primeira alternativa). */
+export interface ConteudoQuestao {
+  tipo: string;
+  enunciado: string;
+  textoApoio: string | null;
+  alternativas: string[];
+  correta: number | null;
+  anulada: boolean;
+  comentario: string | null;
+}
+export type CorrecaoEntrada = Omit<ConteudoQuestao, "tipo">;
 
 /** Visão do administrador. Não inclui quem reportou: o conteúdo do reporte basta para decidir. */
 export interface ReporteAdmin {
@@ -88,11 +110,43 @@ export interface ReporteAdmin {
   motivo: MotivoReporte;
   texto: string | null;
   criadoEm: string;
+  status: StatusReporte;
+  analiseEm: string | null;
   resolvidoEm: string | null;
   resolucao: ResolucaoReporte | null;
   justificativa: string | null;
   resolvidoPor: string | null;
-  questao: { concursoSlug: string; numeroNaProva: number | null; banca: string | null; ano: number | null; disciplina: string; status: string; enunciado: string } | null;
+  respostaAluno: string | null;
+  /** Versão que o aluno viu (null: reporte anterior ao versionamento). */
+  versaoVista: number | null;
+  versaoCorrigida: number | null;
+  /** Letra que o aluno viu e o índice original correspondente (as alternativas são embaralhadas por simulado). */
+  reportada: { letra: Letra; indiceOriginal: number } | null;
+  /** Alternativa que o aluno marcou, em índice original. */
+  marcadaIndice: number | null;
+  questao: { concursoSlug: string; numeroNaProva: number | null; banca: string | null; ano: number | null; disciplina: string; status: string; enunciado: string; versaoAtual: number; conteudo: ConteudoQuestao | null } | null;
+}
+
+/** O que o aluno vê dos próprios reportes: status e a resposta escrita para ele (nunca a nota interna nem o revisor). */
+export interface ReporteAluno {
+  id: number;
+  criadoEm: string;
+  motivo: MotivoReporte;
+  status: StatusReporte;
+  resolvidoEm: string | null;
+  respostaAluno: string | null;
+  questao: { concursoSlug: string; numeroNaProva: number | null; banca: string | null; ano: number | null } | null;
+}
+
+/** Questão do simulado que foi corrigida depois que o aluno a viu (para o aviso no resultado). Alternativas na ordem em que o aluno as viu. */
+export interface CorrecaoPosterior {
+  posicao: number;
+  versaoVista: number | null;
+  versaoAtual: number;
+  anulada: boolean;
+  enunciado: string;
+  textoApoio: string | null;
+  alternativas: Array<{ letra: Letra; texto: string }>;
 }
 
 export interface QuestaoAdmin {
@@ -147,7 +201,13 @@ export interface RepositorioAdmin {
   listarReportes(estado: "abertos" | "resolvidos"): Promise<ReporteAdmin[]>;
   listarQuestoesAdmin(f: FiltroQuestoesAdmin): Promise<{ itens: QuestaoAdmin[]; total: number }>;
   /** Devolve quantos reportes foram fechados (0 = já estava resolvido). Retirar a questão fecha todos os reportes abertos dela. */
-  resolverReporte(id: number, adminId: string, resolucao: ResolucaoReporte, justificativa: string): Promise<number>;
+  resolverReporte(id: number, adminId: string, resolucao: "justificado" | "questao_retirada", justificativa: string, respostaAluno: string | null): Promise<number>;
+  /** Aberto vira em análise. Devolve 1 se mudou, 0 se já não estava aberto. */
+  iniciarAnalise(id: number, adminId: string): Promise<number>;
+  /** Grava a versão nova da questão, fecha o reporte como procedente e publica no registro. Devolve a versão nova (0 = reporte já resolvido). */
+  corrigirQuestao(id: number, adminId: string, conteudo: CorrecaoEntrada, respostaAluno: string, nota: string | null): Promise<number>;
+  /** Documento de auditoria (schemas/reporte-auditoria.schema.json). Null se o reporte não existe. */
+  auditoriaReporte(id: number): Promise<Record<string, unknown> | null>;
   contagemReportesAbertos(): Promise<number>;
   /** Registro de alterações (mais recentes primeiro). O aluno lê o mesmo registro, pela política de leitura. */
   listarRegistro(limite: number): Promise<RegistroAlteracao[]>;
@@ -175,7 +235,11 @@ export interface Repositorio extends RepositorioAdmin {
   obterRelatorio(usuarioId: string, id: string): Promise<Relatorio | null>;
   sessoesFinalizadas(usuarioId: string, slug: string): Promise<Sessao[]>;
   /** O aluno reporta problema numa questão DO PRÓPRIO simulado (a questão é derivada do simulado, nunca informada pelo cliente). */
-  reportarQuestao(usuarioId: string, simuladoId: string, posicao: number, motivo: MotivoReporte, texto: string | null): Promise<ResultadoReporte>;
+  reportarQuestao(usuarioId: string, simuladoId: string, posicao: number, motivo: MotivoReporte, texto: string | null, letra: Letra | null): Promise<ResultadoReporte>;
+  /** Reportes do próprio aluno, mais recentes primeiro. */
+  meusReportes(usuarioId: string): Promise<ReporteAluno[]>;
+  /** Questões deste simulado (do próprio aluno) corrigidas depois que ele as viu. */
+  correcoesPosteriores(usuarioId: string, simuladoId: string): Promise<CorrecaoPosterior[]>;
 }
 
 /** Erro cuja mensagem pode ser mostrada ao aluno. */

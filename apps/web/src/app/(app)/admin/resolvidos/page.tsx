@@ -14,7 +14,7 @@ export default async function Page() {
     return (
       <section className="painel pilha-p">
         <h2 className="titulo-sec">Nada resolvido ainda</h2>
-        <p>As decisões tomadas nos reportes ficam registradas aqui, com a justificativa.</p>
+        <p>As decisões tomadas nos reportes ficam registradas aqui, com a justificativa e a resposta ao aluno.</p>
         <div><Link className="btn" href="/admin">Ver reportes abertos</Link></div>
       </section>
     );
@@ -25,7 +25,7 @@ export default async function Page() {
       <div style={{ overflowX: "auto" }}>
         <table>
           <thead>
-            <tr><th scope="col">Resolvido em</th><th scope="col">Questão</th><th scope="col">Motivo</th><th scope="col">Decisão</th><th scope="col">Justificativa</th></tr>
+            <tr><th scope="col">Resolvido em</th><th scope="col">Questão</th><th scope="col">Motivo</th><th scope="col">Decisão</th><th scope="col">Justificativa interna</th><th scope="col">Resposta ao aluno</th><th scope="col">Auditoria</th></tr>
           </thead>
           <tbody>
             {reportes.map((r) => (
@@ -33,8 +33,10 @@ export default async function Page() {
                 <td>{data(r.resolvidoEm)}</td>
                 <td><Link href={`/admin/questoes?busca=${encodeURIComponent(r.questaoId)}`}>{r.questaoId}</Link></td>
                 <td>{ROTULO_MOTIVO[r.motivo]}</td>
-                <td>{r.resolucao ? ROTULO_RESOLUCAO[r.resolucao] : ""}</td>
+                <td>{r.resolucao ? ROTULO_RESOLUCAO[r.resolucao] : ""}{r.versaoCorrigida !== null ? ` (versão ${r.versaoCorrigida})` : ""}</td>
                 <td>{r.justificativa}</td>
+                <td>{r.respostaAluno}</td>
+                <td><a href={`/admin/auditoria/${r.id}`}>JSON</a></td>
               </tr>
             ))}
           </tbody>

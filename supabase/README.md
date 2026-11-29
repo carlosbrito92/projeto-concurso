@@ -1,6 +1,6 @@
 # Banco (Supabase / Postgres)
 
-Três migrações, aplicadas em ordem (os números de versão são os que o Supabase gravou no projeto, para a CLI não tentar reaplicá-las):
+Migrações aplicadas em ordem (os números de versão são os que o Supabase gravou no projeto, para a CLI não tentar reaplicá-las):
 
 | Arquivo | O que cria |
 |---|---|
@@ -16,11 +16,14 @@ Três migrações, aplicadas em ordem (os números de versão são os que o Supa
 | `simulado`, `simulado_item`, `relatorio_simulado` | lê **só os seus** | cria, corrige, gera relatório |
 | `simulado_gabarito` | **nada** | tudo |
 | `resposta` | lê as suas; grava só `letra`, `tempo_ms`, `chute`, e só em simulado `em_andamento` | grava `acertou`/`pontos` ao finalizar |
-| `reporte_questao`, `usuario_concurso` | lê/grava os seus | tudo |
+| `reporte_questao` | lê os seus (sem justificativa nem revisor); cria com contexto derivado | tudo |
+| `usuario_concurso` | lê/grava os seus | tudo |
+| `questao_versao`, `reporte_evento` | **nada** | inclui (nunca altera nem apaga) |
 
 - O aluno só vê uma questão dentro de um simulado dele (`simulado_item.payload` = saída de `paraCliente` do motor, sem gabarito).
 - Invariante no banco: questão `ativa` exige `direitos_status` ≠ `pendente_juridico`, `revisao_status = revisado` e gabarito (se não anulada).
-- LGPD: `apagar_dados_usuario(text)` apaga tudo do usuário; só o servidor executa (chamar ao receber `user.deleted` do Clerk).
+- LGPD: `apagar_dados_usuario(text)` apaga simulados e perfil do usuário e **anonimiza** os reportes dele (`usuario_id = 'apagado-<id>'`, texto livre apagado), para o histórico de correção continuar auditável; só o servidor executa (chamar ao receber `user.deleted` do Clerk).
+- Reportes e auditoria (`20261129122217_auditoria_reportes.sql`, `20261129123910_auditoria_json_sem_correcao.sql`): o aluno grava em `reporte_questao` só `simulado_id`, `posicao`, `letra_reportada`, `motivo` e `texto`; o gatilho `reporte_contexto` deriva questão, versão vista, ordem exibida e alternativas (item alheio → erro 42501). O aluno lê `status` e `resposta_aluno`, nunca `justificativa`, revisor ou `reporte_evento`. `questao_versao` e `reporte_evento` são somente inclusão. `iniciar_analise`, `resolver_reporte`, `corrigir_questao` e `auditoria_reporte_json` só o `service_role` executa. Questão com versão não pode ser apagada (só `status = 'inativa'`).
 - Nunca usar a chave `service_role` no navegador.
 
 ## Clerk + Supabase (third-party auth)
@@ -41,7 +44,7 @@ Idempotente (`ON CONFLICT DO UPDATE`), em transação única, com trava de host.
 ```bash
 TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:5432/postgres python3 supabase/tests/test_rls.py
 ```
-Cria e apaga um banco temporário (**nunca aponte para um banco real**), reproduz os papéis e o `auth.jwt()` do Supabase, aplica as migrações e tenta ataques de aluno (ler gabarito, ler dado de outro, escrever `acertou`, responder após finalizar, forjar reporte, chamar a função de LGPD...). 27 testes. Foi validado também por **mutação**: sabotar a migração (abrir `questao_gabarito`, tirar a checagem de status, liberar `acertou`, abrir a função de LGPD, remover o filtro de usuário) faz o teste falhar.
+Cria e apaga um banco temporário (**nunca aponte para um banco real**), reproduz os papéis e o `auth.jwt()` do Supabase, aplica as migrações e tenta ataques de aluno (ler gabarito, ler dado de outro, escrever `acertou`, responder após finalizar, forjar reporte ou contexto de reporte, ler o histórico de auditoria, chamar as funções de admin e de LGPD, alterar versão de questão...). 61 testes. Foi validado também por **mutação**: sabotar a migração (abrir `questao_gabarito`, tirar a checagem de status, liberar `acertou`, abrir a função de LGPD, remover o filtro de usuário) faz o teste falhar.
 
 ## Projeto Supabase
 Criado em `sa-east-1` (São Paulo), plano gratuito, nome `concurso-engine`. As três migrações foram aplicadas e os *advisors* rodados:

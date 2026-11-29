@@ -59,15 +59,15 @@ export async function finalizarAction(id: string): Promise<void> {
 export type EstadoReporte = { ok: true; mensagem: string } | { ok: false; erro: string };
 
 const MENSAGEM_REPORTE: Record<string, string> = {
-  ok: "Reporte enviado. Obrigado: a questão entra na fila de revisão.",
+  ok: "Reporte enviado. Obrigado: a questão entra na fila de revisão, e a resposta aparece em Meus reportes.",
   ja_reportado: "Você já reportou esse problema nesta questão. Ele continua na fila de revisão.",
 };
 
-export async function reportarQuestaoAction(simuladoId: string, posicao: number, motivo: string, texto: string): Promise<EstadoReporte> {
+export async function reportarQuestaoAction(simuladoId: string, posicao: number, motivo: string, texto: string, letra = ""): Promise<EstadoReporte> {
   if (!ID_VALIDO.test(simuladoId)) return { ok: false, erro: "Não encontrei esse simulado. Recarregue a página." };
   const usuario = await usuarioAtualId();
   try {
-    const r = await reportarQuestao(repoAtual(), usuario, simuladoId, posicao, motivo, texto);
+    const r = await reportarQuestao(repoAtual(), usuario, simuladoId, posicao, motivo, texto, typeof letra === "string" ? letra : "");
     const msg = MENSAGEM_REPORTE[r];
     if (msg) return { ok: true, mensagem: msg };
     if (r === "limite") return { ok: false, erro: "Você já enviou muitos reportes hoje. Tente de novo amanhã; os que já enviou serão revisados." };

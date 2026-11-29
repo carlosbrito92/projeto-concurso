@@ -215,7 +215,7 @@ export function Prova({ simulado, erroAoFinalizar }: { simulado: SimuladoParaTel
             <button type="button" className="btn" onClick={() => irPara(idx + 1)} disabled={idx === total - 1} aria-disabled={idx === total - 1}>Próxima</button>
           </div>
           <small className="suave">{ehCE ? "Atalhos: tecla C marca Certo, tecla E marca Errado;" : "Atalhos: teclas A a E marcam a alternativa;"} setas esquerda e direita trocam de questão.</small>
-          <ReportarProblema key={item.questaoId} simuladoId={simulado.id} posicao={posicao} />
+          <ReportarProblema key={item.questaoId} simuladoId={simulado.id} posicao={posicao} letras={item.alternativas.map((a) => a.letra)} rotulo={ehCE ? (l) => (l === "A" ? "Certo" : "Errado") : undefined} />
         </article>
 
         <aside className="navegador painel pilha-p" aria-label="Navegação entre questões">
