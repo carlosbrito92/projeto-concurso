@@ -1,4 +1,4 @@
-import { carregarEditalDoRepo, gerarQuestoesDemo } from "../demo-dados.ts";
+import { carregarEditalDoRepo, carregarMateriasDoRepo, gerarQuestoesDemo } from "../demo-dados.ts";
 import type { Repositorio } from "../tipos.ts";
 import { criarRepoMemoria } from "./memoria.ts";
 
@@ -39,5 +39,5 @@ export function criarRepoDemo(): Repositorio {
       pool: gerarQuestoesDemo(edital, 8, CONCURSOS_REAIS.length + i),
     };
   });
-  return criarRepoMemoria({ concursos: [...reais, ...extras] });
+  return criarRepoMemoria({ concursos: [...reais, ...extras], materias: carregarMateriasDoRepo() });
 }

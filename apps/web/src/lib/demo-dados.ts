@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import type { Edital, ItemEdital, Questao } from "@concurso/engine";
 import { criarRng } from "@concurso/engine";
+import type { MateriaJson } from "./materias.ts";
 
 /** Sobe pastas até achar `conteudo/` (funciona do app e dos testes). */
 export function raizDoRepo(inicio = process.cwd()): string {
@@ -36,6 +37,13 @@ export function carregarEditalDoRepo(slug: string): { edital: Edital; orgao: str
     ...(j.grupos ? { grupos: j.grupos } : {}),
   };
   return { edital, orgao: j.concurso.orgao, editalNome: j.concurso.edital, area: j.concurso.area ?? "outras", uf: j.concurso.uf };
+}
+
+/** Matérias canônicas e ligações com as disciplinas de cada edital (conteudo/materias.json, conteúdo público). */
+export function carregarMateriasDoRepo(): MateriaJson[] {
+  const p = join(raizDoRepo(), "conteudo", "materias.json");
+  if (!existsSync(p)) return [];
+  return (JSON.parse(readFileSync(p, "utf8")) as { materias: MateriaJson[] }).materias;
 }
 
 /**

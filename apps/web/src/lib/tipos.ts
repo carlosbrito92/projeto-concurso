@@ -15,6 +15,17 @@ export interface ConcursoResumo {
   totalQuestoes: number;
 }
 
+/**
+ * Matéria canônica (igual entre concursos) e as disciplinas DESTE concurso que contam nela.
+ * Fonte: conteudo/materias.json, carregado nas tabelas `materia` e `disciplina_materia`.
+ */
+export interface MateriaDoConcurso {
+  slug: string;
+  nome: string;
+  /** Ids das disciplinas do edital (ex.: ["D07"]); uma disciplina pode contar em mais de uma matéria. */
+  disciplinas: string[];
+}
+
 export interface SimuladoResumo {
   id: string;
   concursoSlug: string;
@@ -222,6 +233,8 @@ export interface RepositorioAdmin {
 export interface Repositorio extends RepositorioAdmin {
   listarConcursos(): Promise<ConcursoResumo[]>;
   obterEdital(slug: string): Promise<Edital | null>;
+  /** Matérias canônicas com questão possível neste concurso, na ordem da tabela `materia`. Vazio se o concurso não tem mapeamento. */
+  materiasDoConcurso(slug: string): Promise<MateriaDoConcurso[]>;
   /** Servidor: banco de questões COM gabarito. Nunca devolver ao navegador. */
   carregarPool(slug: string): Promise<Questao[]>;
   vistasDoUsuario(usuarioId: string, slug: string): Promise<Record<string, number>>;

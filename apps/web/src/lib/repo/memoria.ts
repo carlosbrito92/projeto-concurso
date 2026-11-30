@@ -1,5 +1,7 @@
 import type { Correcao, Edital, Letra, Questao, Relatorio, Resposta, Sessao, Simulado } from "@concurso/engine";
 import { avisosDeVersao } from "../selo.ts";
+import { materiasDoJson } from "../materias.ts";
+import type { MateriaJson } from "../materias.ts";
 import { ErroDeNegocio, LIMITE_REPORTES_DIA } from "../tipos.ts";
 import type { ConteudoQuestao, CorrecaoPosterior, ReporteAluno, StatusReporte, ConcursoResumo, FiltroQuestoesAdmin, RegistroAlteracao, TipoRegistro, MotivoReporte, QuestaoAdmin, Repositorio, ReporteAdmin, ResolucaoReporte, RespostaEntrada, RespostaSalva, ResultadoGravacao, SimuladoCompleto, SimuladoParaProva, SimuladoResumo, StatusSimulado } from "../tipos.ts";
 import { TAMANHO_PAGINA_ADMIN } from "../tipos.ts";
@@ -69,6 +71,8 @@ const conteudoDe = (q: Questao): ConteudoQuestao => ({
 
 export interface DadosMemoria {
   concursos: Array<{ resumo: ConcursoResumo; edital: Edital; pool: Questao[] }>;
+  /** Como em conteudo/materias.json; sem isto, nenhum concurso tem matérias (o filtro cai para a disciplina do edital). */
+  materias?: MateriaJson[];
 }
 
 /** Repositório em memória: demonstração local e testes. Mesmo contrato do Supabase, incluindo isolamento por usuário. */
@@ -127,6 +131,10 @@ export function criarRepoMemoria(dados: DadosMemoria, agora: () => Date = () => 
   };
 
   return {
+    async materiasDoConcurso(slug) {
+      return achar(slug) ? materiasDoJson(dados.materias ?? [], slug) : [];
+    },
+
     async listarConcursos() {
       return dados.concursos.map((c) => c.resumo);
     },
