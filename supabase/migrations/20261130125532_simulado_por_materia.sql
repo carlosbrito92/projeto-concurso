@@ -1,4 +1,4 @@
--- Simulado por matéria ENTRE concursos. NÃO APLICADA: aplicar no projeto antes de fazer o merge do código que a usa.
+-- Simulado por matéria ENTRE concursos. Aplicada no projeto concurso-engine em 30/11/2026 (versão 20261130125532).
 -- Compatível com os dados existentes: todo simulado atual tem concurso_slug e modo misto/disciplina.
 --   modo 'materia'  -> concurso_slug null, materia_slug preenchido (questões de vários concursos da mesma matéria)
 --   demais modos    -> concurso_slug preenchido (como hoje); materia_slug pode ficar null
