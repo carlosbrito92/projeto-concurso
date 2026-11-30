@@ -35,7 +35,7 @@ export interface Database {
       }, "id" | "usuario_id" | "texto" | "criado_em" | "resolvido_em" | "resolucao" | "justificativa" | "resolvido_por" | "status" | "simulado_id" | "posicao" | "questao_versao" | "ordem_exibida" | "letra_reportada" | "indice_reportado" | "indice_marcado" | "analise_em" | "analise_por" | "resposta_aluno" | "versao_corrigida">;
       reporte_evento: Tab<{ id: number; reporte_id: number; tipo: string; em: string; autor: string; nota: string | null }, "id" | "em" | "nota">;
       resposta: Tab<{ simulado_id: string; posicao: number; letra: string | null; tempo_ms: number | null; chute: boolean; respondida_em: string; acertou: boolean | null; pontos: number | null }, "letra" | "tempo_ms" | "chute" | "respondida_em" | "acertou" | "pontos">;
-      simulado: Tab<{ id: string; usuario_id: string; concurso_slug: string; seed: string; modo: string; status: string; config: Json; criado_em: string; finalizado_em: string | null }, "id" | "modo" | "status" | "config" | "criado_em" | "finalizado_em">;
+      simulado: Tab<{ id: string; usuario_id: string; concurso_slug: string | null; materia_slug: string | null; seed: string; modo: string; status: string; config: Json; criado_em: string; finalizado_em: string | null }, "id" | "materia_slug" | "modo" | "status" | "config" | "criado_em" | "finalizado_em">;
       simulado_gabarito: Tab<{ simulado_id: string; posicao: number; letra_correta: string; snapshot: Json }>;
       simulado_item: Tab<{ simulado_id: string; posicao: number; questao_id: string; peso: number; ordem: number[]; payload: Json; questao_versao: number | null }, "peso" | "questao_versao">;
       usuario_concurso: Tab<{ usuario_id: string; concurso_slug: string; criado_em: string }, "usuario_id" | "criado_em">;

@@ -6,6 +6,9 @@ Migrações aplicadas em ordem (os números de versão são os que o Supabase gr
 |---|---|
 | `20261125145251_conteudo.sql` | `concurso`, `disciplina`, `grupo_edital`, `item_edital`, `banca_perfil`, `prova`, `questao`, `questao_gabarito` |
 | `20261125145326_aluno.sql` | `usuario_concurso`, `simulado`, `simulado_item`, `simulado_gabarito`, `resposta`, `relatorio_simulado`, `reporte_questao`, `usuario_atual()`, `apagar_dados_usuario()` |
+| `20261129115756_materias_unificadas.sql` | `materia`, `disciplina_materia` (só esquema; os dados vêm de `conteudo/materias.json` pelo `seed_banco.py`) |
+| `20261130125532_simulado_por_materia.sql` | `simulado.materia_slug`, `concurso_slug` opcional no modo `materia` (simulado entre concursos) |
+
 
 ## Modelo de acesso (o que o navegador pode e não pode)
 
