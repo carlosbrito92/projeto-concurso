@@ -1,6 +1,6 @@
 import type { Correcao, Edital, Letra, Questao, Relatorio, Resposta, Sessao, Simulado } from "@concurso/engine";
 import { avisosDeVersao } from "../selo.ts";
-import { materiasDoJson } from "../materias.ts";
+import { materiasDoJson, materiasGerais } from "../materias.ts";
 import type { MateriaJson } from "../materias.ts";
 import { ErroDeNegocio, LIMITE_REPORTES_DIA } from "../tipos.ts";
 import type { ConteudoQuestao, CorrecaoPosterior, ReporteAluno, StatusReporte, ConcursoResumo, FiltroQuestoesAdmin, RegistroAlteracao, TipoRegistro, MotivoReporte, QuestaoAdmin, Repositorio, ReporteAdmin, ResolucaoReporte, RespostaEntrada, RespostaSalva, ResultadoGravacao, SimuladoCompleto, SimuladoParaProva, SimuladoResumo, StatusSimulado } from "../tipos.ts";
@@ -9,7 +9,10 @@ import { paraCliente } from "@concurso/engine";
 
 interface Reg {
   usuarioId: string;
-  concursoSlug: string;
+  /** null = simulado por matéria entre concursos. */
+  concursoSlug: string | null;
+  materiaSlug: string | null;
+  config: Record<string, unknown>;
   modo: string;
   status: StatusSimulado;
   criadoEm: string;
@@ -131,6 +134,10 @@ export function criarRepoMemoria(dados: DadosMemoria, agora: () => Date = () => 
   };
 
   return {
+    async listarMaterias() {
+      const ms = dados.materias ?? [];
+      return materiasGerais(ms, ms.flatMap((m) => Object.entries(m.disciplinas).flatMap(([c, ids]) => ids.map((d) => ({ concurso_slug: c, disciplina_id: d, materia_slug: m.slug })))));
+    },
     async materiasDoConcurso(slug) {
       return achar(slug) ? materiasDoJson(dados.materias ?? [], slug) : [];
     },
@@ -147,14 +154,17 @@ export function criarRepoMemoria(dados: DadosMemoria, agora: () => Date = () => 
     async vistasDoUsuario(usuarioId, slug) {
       const v: Record<string, number> = {};
       for (const r of simulados.values()) {
-        if (r.usuarioId !== usuarioId || r.concursoSlug !== slug) continue;
+        if (r.usuarioId !== usuarioId || (slug !== undefined && r.concursoSlug !== slug)) continue;
         for (const it of r.simulado.itens) v[it.questaoId] = (v[it.questaoId] ?? 0) + 1;
       }
       return v;
     },
     async criarSimulado(usuarioId, concursoSlug, simulado, meta) {
+      // Mesmas regras do banco (simulado_modo_check e simulado_escopo).
+      const materiaSlug = meta.materiaSlug ?? null;
+      if (meta.modo === "materia" ? concursoSlug !== null || materiaSlug === null : concursoSlug === null) throw new Error("simulado: modo e escopo incoerentes");
       simulados.set(simulado.id, {
-        usuarioId, concursoSlug, modo: meta.modo, status: "em_andamento", criadoEm: simulado.criadoEm, finalizadoEm: null,
+        usuarioId, concursoSlug, materiaSlug, config: structuredClone(meta.config), modo: meta.modo, status: "em_andamento", criadoEm: simulado.criadoEm, finalizadoEm: null,
         simulado: structuredClone(simulado), respostas: new Map(), relatorio: null, correcao: null,
         versoes: simulado.itens.map((it) => versaoAtual(it.questaoId)),
       });
@@ -163,7 +173,7 @@ export function criarRepoMemoria(dados: DadosMemoria, agora: () => Date = () => 
       return [...simulados.entries()]
         .filter(([, r]) => r.usuarioId === usuarioId && (!slug || r.concursoSlug === slug))
         .map<SimuladoResumo>(([id, r]) => ({
-          id, concursoSlug: r.concursoSlug, status: r.status, modo: r.modo, criadoEm: r.criadoEm, finalizadoEm: r.finalizadoEm,
+          id, concursoSlug: r.concursoSlug, materiaSlug: r.materiaSlug, status: r.status, modo: r.modo, criadoEm: r.criadoEm, finalizadoEm: r.finalizadoEm,
           total: r.simulado.itens.length, acertos: r.relatorio ? r.relatorio.resumo.acertos : null,
         }))
         .sort((a, b) => (a.criadoEm < b.criadoEm ? 1 : -1));
@@ -172,7 +182,7 @@ export function criarRepoMemoria(dados: DadosMemoria, agora: () => Date = () => 
       const r = dono(usuarioId, id);
       if (!r) return null;
       return {
-        id, concursoSlug: r.concursoSlug, status: r.status,
+        id, concursoSlug: r.concursoSlug, materiaSlug: r.materiaSlug, config: structuredClone(r.config), status: r.status,
         itens: paraCliente(r.simulado).itens.map((it, i) => {
           const selo = avisosDeVersao(r.versoes[i] ?? null, correcoesDe(it.questaoId));
           return selo.length ? { ...it, avisos: [...selo, ...it.avisos] } : it;
@@ -197,7 +207,7 @@ export function criarRepoMemoria(dados: DadosMemoria, agora: () => Date = () => 
         const item = r.simulado.itens[pos - 1];
         if (item) respostas.push({ questaoId: item.questaoId, letra: s.letra as Letra | null, ...(s.tempoMs !== null ? { tempoMs: s.tempoMs } : {}), chute: s.chute });
       }
-      return { simulado: structuredClone(r.simulado), concursoSlug: r.concursoSlug, status: r.status, respostas };
+      return { simulado: structuredClone(r.simulado), concursoSlug: r.concursoSlug, materiaSlug: r.materiaSlug, config: structuredClone(r.config), status: r.status, respostas };
     },
     async finalizar(usuarioId, id, correcao, relatorio) {
       const r = dono(usuarioId, id);
@@ -232,7 +242,7 @@ export function criarRepoMemoria(dados: DadosMemoria, agora: () => Date = () => 
       if (reportes.some((x) => x.usuarioId === usuarioId && x.questaoId === item.questaoId && x.motivo === motivo && x.resolvidoEm === null)) return "ja_reportado";
       const marcada = r.respostas.get(posicao)?.letra ?? null;
       const novo: RegReporte = {
-        id: proximoReporte++, usuarioId, questaoId: item.questaoId, concursoSlug: r.concursoSlug, motivo, texto, criadoEm: agora().toISOString(), resolvidoEm: null, resolucao: null,
+        id: proximoReporte++, usuarioId, questaoId: item.questaoId, concursoSlug: questaoPorId(item.questaoId)?.slug ?? r.concursoSlug ?? "", motivo, texto, criadoEm: agora().toISOString(), resolvidoEm: null, resolucao: null,
         justificativa: null, resolvidoPor: null, status: "aberto", analiseEm: null, analisePor: null, respostaAluno: null, simuladoId, posicao,
         versaoVista: r.versoes[posicao - 1] ?? 1, ordem: [...item.ordem], letra, indiceReportado: letra ? (item.ordem[idx(letra)] ?? null) : null,
         indiceMarcado: marcada ? (item.ordem[idx(marcada as Letra)] ?? null) : null, versaoCorrigida: null, eventos: [],

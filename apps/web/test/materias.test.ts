@@ -39,13 +39,12 @@ test("materias.json: toda disciplina de todo edital conta em pelo menos uma mat�
   }
 });
 
-test("materias.json é o mesmo conteúdo da migração materias_unificadas (já aplicada no banco)", () => {
+test("a migração das matérias não carrega dados (roda num banco vazio); o conteúdo vem do JSON pelo seed", () => {
   const sql = readFileSync(join(raizDoRepo(), "supabase", "migrations", "20261129115756_materias_unificadas.sql"), "utf8");
-  const doSql = [...sql.matchAll(/\('([a-z0-9-]+)','([^']+)',(\d+)\)/g)].map((x) => `${x[1]}|${x[2]}|${x[3]}`).sort();
-  assert.deepEqual(doSql, MATERIAS.map((m) => `${m.slug}|${m.nome}|${m.ordem}`).sort());
-  const ligSql = [...sql.matchAll(/\('([a-z0-9-]+)','(D\d\d)','([a-z0-9-]+)'\)/g)].map((x) => `${x[1]}|${x[2]}|${x[3]}`).sort();
-  const ligJson = MATERIAS.flatMap((m) => Object.entries(m.disciplinas).flatMap(([c, ids]) => ids.map((d) => `${c}|${d}|${m.slug}`))).sort();
-  assert.deepEqual(ligSql, ligJson);
+  assert.doesNotMatch(sql, /insert\s+into/i);
+  const seed = readFileSync(join(raizDoRepo(), "pipeline", "seed_banco.py"), "utf8");
+  assert.match(seed, /"disciplina_materia"/);
+  assert.match(seed, /materias\.json/);
 });
 
 test("materiasDoConcurso: só matérias com disciplina no concurso, na ordem da tabela, disciplinas agrupadas", () => {

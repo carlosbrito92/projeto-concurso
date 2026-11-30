@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { FormNovoSimulado } from "@/components/FormNovoSimulado";
+import { FormSimuladoMateria } from "@/components/FormSimuladoMateria";
 import { Barra } from "@/components/Barra";
 import { Aviso } from "@/components/Aviso";
 import { SeletorConcurso } from "@/components/SeletorConcurso";
@@ -28,7 +29,16 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
     );
   }
   const atual = concursos.find((x) => x.slug === c) ?? concursos[0]!;
-  const [edital, materias, simulados, pan] = await Promise.all([repo.obterEdital(atual.slug), repo.materiasDoConcurso(atual.slug), repo.listarSimulados(usuario, atual.slug), panorama(repo, usuario, atual.slug)]);
+  const [edital, materias, todasMaterias, simulados, recentes, pan] = await Promise.all([
+    repo.obterEdital(atual.slug), repo.materiasDoConcurso(atual.slug), repo.listarMaterias(), repo.listarSimulados(usuario, atual.slug), repo.listarSimulados(usuario), panorama(repo, usuario, atual.slug),
+  ]);
+  // Simulados por matéria (sem concurso), entre os mais recentes do aluno.
+  const porMateria = recentes.filter((s) => s.concursoSlug === null);
+  const nomeMateria = new Map(todasMaterias.map((m) => [m.slug, m.nome]));
+  const existentes = new Set(concursos.map((x) => x.slug));
+  const materiasOpcoes = todasMaterias
+    .map((m) => ({ slug: m.slug, nome: m.nome, concursos: Object.keys(m.concursos).filter((s) => existentes.has(s)) }))
+    .filter((m) => m.concursos.length > 0);
   const temHistorico = simulados.some((s) => s.status === "finalizado");
 
   return (
@@ -84,6 +94,35 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
           )}
         </section>
       </div>
+
+      {materiasOpcoes.length > 0 && (
+        <section className="painel pilha-p" aria-labelledby="sec-materia">
+          <h2 id="sec-materia" className="titulo-sec">Simulado por matéria, de vários concursos</h2>
+          <FormSimuladoMateria
+            materias={materiasOpcoes}
+            concursos={concursos.map((x) => ({ slug: x.slug, rotulo: `${x.orgao} (${x.uf}), ${x.banca} ${x.ano}`, banca: x.banca, ano: x.ano }))}
+          />
+          {porMateria.length > 0 && (
+            <div style={{ overflowX: "auto" }}>
+              <table>
+                <caption className="so-leitor">Seus simulados por matéria</caption>
+                <thead><tr><th scope="col">Data</th><th scope="col">Matéria</th><th scope="col">Acertos</th><th scope="col">Situação</th><th scope="col"><span className="so-leitor">Ação</span></th></tr></thead>
+                <tbody>
+                  {porMateria.map((s) => (
+                    <tr key={s.id}>
+                      <td>{dataCurta(s.criadoEm)}</td>
+                      <td>{(s.materiaSlug && nomeMateria.get(s.materiaSlug)) ?? "Matéria"}</td>
+                      <td>{s.acertos === null ? "n/d" : `${s.acertos}/${s.total}`}</td>
+                      <td>{s.status === "finalizado" ? "finalizado" : s.status === "em_andamento" ? "em andamento" : "abandonado"}</td>
+                      <td>{s.status === "finalizado" ? <Link href={`/simulado/${s.id}/resultado`}>Ver resultado</Link> : s.status === "em_andamento" ? <Link href={`/simulado/${s.id}`}>Continuar</Link> : null}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
 
       <section className="painel" aria-labelledby="sec-hist">
         <h2 id="sec-hist" className="titulo-sec">Seus simulados</h2>

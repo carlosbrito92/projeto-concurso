@@ -1,6 +1,6 @@
 import { chaveDisciplina } from "@concurso/engine";
 import type { Questao } from "@concurso/engine";
-import type { MateriaDoConcurso } from "./tipos.ts";
+import type { MateriaDoConcurso, MateriaGeral } from "./tipos.ts";
 
 /** Uma matéria como está em conteudo/materias.json (todas as ligações, de todos os concursos). */
 export interface MateriaJson {
@@ -30,6 +30,21 @@ export function materiasDoConcurso(
     .filter((m) => porMateria.has(m.slug))
     .sort((a, b) => a.ordem - b.ordem || a.nome.localeCompare(b.nome, "pt-BR"))
     .map((m) => ({ slug: m.slug, nome: m.nome, disciplinas: [...(porMateria.get(m.slug) ?? [])].sort() }));
+}
+
+/** Todas as matérias, na ordem da tabela, com as disciplinas de cada concurso (linhas de `materia` e `disciplina_materia`). */
+export function materiasGerais(
+  materias: ReadonlyArray<{ slug: string; nome: string; ordem: number }>,
+  ligacoes: ReadonlyArray<{ concurso_slug: string; disciplina_id: string; materia_slug: string }>,
+): MateriaGeral[] {
+  return [...materias]
+    .sort((a, b) => a.ordem - b.ordem || a.nome.localeCompare(b.nome, "pt-BR"))
+    .map((m) => {
+      const concursos: Record<string, string[]> = {};
+      for (const l of ligacoes) if (l.materia_slug === m.slug) (concursos[l.concurso_slug] ??= []).push(l.disciplina_id);
+      for (const k of Object.keys(concursos)) concursos[k] = [...new Set(concursos[k])].sort();
+      return { slug: m.slug, nome: m.nome, concursos };
+    });
 }
 
 /** Mesmo resultado a partir do conteudo/materias.json (demonstração e testes). */

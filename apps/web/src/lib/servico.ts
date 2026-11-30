@@ -1,6 +1,8 @@
 import { corrigir, gerarRelatorio, gerarRelatorioAcumulado, montarSimulado, pesosDoEdital, pontuacaoDoEdital, selecionar } from "@concurso/engine";
-import type { Letra, PoliticaElegibilidade, Relatorio } from "@concurso/engine";
+import type { Edital, Letra, PoliticaElegibilidade, Pontuacao, Questao, Relatorio } from "@concurso/engine";
 import { chavesDaMateria } from "./materias.ts";
+import { chavePontuacao, comoMateria, editalDaMateria, FORMATOS, formatoDa, paraSelecao, pontuacaoDoConfig, ROTULO_FORMATO } from "./simulado-materia.ts";
+import type { FormatoSimulado } from "./simulado-materia.ts";
 import { ErroDeNegocio, LIMITE_REGISTRO_RESUMO, LIMITE_REGISTRO_TITULO, LIMITE_REPORTE_TEXTO, MOTIVOS_REPORTE, TIPOS_PUBLICAVEIS } from "./tipos.ts";
 import type { CorrecaoEntrada, MotivoReporte, TipoRegistro, Repositorio, RepositorioAdmin, ResolucaoReporte, RespostaEntrada, ResultadoGravacao, ResultadoReporte, SimuladoParaTela } from "./tipos.ts";
 
@@ -92,11 +94,124 @@ export async function criarSimulado(
   return simulado.id;
 }
 
+export interface PedidoSimuladoMateria {
+  /** Slug da matéria canônica (obrigatório). */
+  materia: string;
+  n: number;
+  /** Não se misturam: Certo/Errado tem outra regra de nota. */
+  formato: FormatoSimulado;
+  /** Restringe a estes concursos; vazio = todos os que cobram a matéria. */
+  concursos?: string[];
+  /** Restringe a estas bancas (ex.: "FGV"); vazio = todas. */
+  bancas?: string[];
+  /** Só provas deste ano em diante. */
+  anoMinimo?: number;
+}
+
+/** Pontuação da questão: a do edital do concurso dela. */
+type Candidata = { q: Questao; slug: string; pontuacao: Pontuacao };
+
+/**
+ * Simulado por matéria ENTRE concursos (modo "materia", sem concurso). As questões vêm de todos os concursos ligados à
+ * matéria, filtradas por formato, concurso, banca e ano, espalhadas igualmente entre os concursos. Questões de regras
+ * de nota diferentes não se misturam: fica a regra com mais questões disponíveis e o aviso diz quantas ficaram de fora.
+ */
+export async function criarSimuladoPorMateria(
+  repo: Repositorio,
+  usuarioId: string,
+  pedido: PedidoSimuladoMateria,
+  politica: PoliticaElegibilidade,
+  contexto: { agora: () => Date; novoId: () => string; aleatorio: () => string },
+): Promise<string> {
+  if (!(TAMANHOS_PERMITIDOS as readonly number[]).includes(pedido.n)) throw new ErroDeNegocio("Escolha uma quantidade de questões válida.");
+  if (!FORMATOS.includes(pedido.formato)) throw new ErroDeNegocio("Escolha o formato: múltipla escolha ou certo/errado.");
+  const materia = (await repo.listarMaterias()).find((m) => m.slug === pedido.materia);
+  if (!materia) throw new ErroDeNegocio("Matéria não encontrada. Escolha uma da lista.");
+  const filtroConcursos = pedido.concursos?.length ? new Set(pedido.concursos) : null;
+  const filtroBancas = pedido.bancas?.length ? new Set(pedido.bancas.map((b) => b.toUpperCase())) : null;
+  const slugs = Object.keys(materia.concursos).filter((s) => !filtroConcursos || filtroConcursos.has(s)).sort();
+  if (slugs.length === 0) throw new ErroDeNegocio(`Nenhum dos concursos escolhidos cobra ${materia.nome}.`);
+
+  const editais = new Map<string, Edital>();
+  const candidatas: Candidata[] = [];
+  await Promise.all(slugs.map(async (slug) => {
+    const [edital, pool] = await Promise.all([repo.obterEdital(slug), repo.carregarPool(slug)]);
+    if (!edital) return;
+    editais.set(slug, edital);
+    const pontuacao = pontuacaoDoEdital(edital.prova);
+    const chaves = new Set(chavesDaMateria(pool, materia.concursos[slug] ?? []));
+    for (const q of pool) {
+      const k = q.classificacao.disciplinaIds?.length ? q.classificacao.disciplinaIds.join("+") : (q.classificacao.disciplinaId ?? q.classificacao.disciplina);
+      if (!chaves.has(k)) continue;
+      if (formatoDa(q) !== pedido.formato) continue;
+      const banca = (q.concurso?.banca ?? edital.concurso.banca).toUpperCase();
+      if (filtroBancas && !filtroBancas.has(banca)) continue;
+      const ano = q.concurso?.ano ?? edital.concurso.ano;
+      if (pedido.anoMinimo && ano < pedido.anoMinimo) continue;
+      candidatas.push({ q, slug, pontuacao });
+    }
+  }));
+  if (candidatas.length === 0) {
+    throw new ErroDeNegocio(`Não há questões de ${materia.nome} em ${ROTULO_FORMATO[pedido.formato].toLowerCase()} com esses filtros. Tente outro formato, banca ou ano.`);
+  }
+
+  // Uma regra de nota por simulado: fica a que tem mais questões (empate: a de menor desconto).
+  const porRegra = new Map<string, Candidata[]>();
+  for (const c of candidatas) {
+    const k = chavePontuacao(c.pontuacao);
+    porRegra.set(k, [...(porRegra.get(k) ?? []), c]);
+  }
+  const [, escolhidaRegra] = [...porRegra.entries()].sort((a, b) => b[1].length - a[1].length || (b[1][0]?.pontuacao.erro ?? 0) - (a[1][0]?.pontuacao.erro ?? 0))[0] as [string, Candidata[]];
+  const pontuacao = (escolhidaRegra[0] as Candidata).pontuacao;
+  const foraDaRegra = candidatas.length - escolhidaRegra.length;
+
+  const vistas = await repo.vistasDoUsuario(usuarioId);
+  const seed = `${usuarioId}:${contexto.agora().toISOString()}:${contexto.aleatorio()}`;
+  const sel = selecionar(escolhidaRegra.map((c) => paraSelecao(c.q, c.slug)), { n: pedido.n, seed, politica, vistas });
+  if (sel.questoes.length === 0) {
+    throw new ErroDeNegocio(`Ainda não há questões liberadas de ${materia.nome} com esses filtros. Estamos validando o conteúdo; volte em breve.`);
+  }
+  const origem = new Map(escolhidaRegra.map((c) => [c.q.id, c.slug]));
+  const usados = [...new Set(sel.questoes.map((q) => origem.get(q.id) as string))].sort();
+  const avisos = [...sel.avisos];
+  if (foraDaRegra > 0) avisos.push(`${foraDaRegra} questão(ões) de concursos com outra regra de nota ficaram de fora deste simulado.`);
+
+  const simulado = montarSimulado(sel.questoes.map((q) => comoMateria(q, materia)), {
+    id: contexto.novoId(),
+    seed,
+    criadoEm: contexto.agora().toISOString(),
+    embaralharAlternativas: true,
+    embaralharQuestoes: true,
+  });
+  await repo.criarSimulado(usuarioId, null, simulado, {
+    modo: "materia",
+    materiaSlug: materia.slug,
+    config: {
+      n: pedido.n,
+      materia: materia.slug,
+      materiaNome: materia.nome,
+      formato: pedido.formato,
+      concursos: usados,
+      filtros: { concursos: pedido.concursos ?? [], bancas: pedido.bancas ?? [], anoMinimo: pedido.anoMinimo ?? null },
+      pontuacao,
+      avisos,
+    },
+  });
+  return simulado.id;
+}
+
+/** Regra de nota do simulado: a do concurso, ou a gravada no pedido quando é por matéria entre concursos. */
+async function pontuacaoDoSimulado(repo: Repositorio, s: { concursoSlug: string | null; config: Record<string, unknown> }): Promise<Pontuacao> {
+  if (s.concursoSlug === null) return pontuacaoDoConfig(s.config) ?? pontuacaoDoEdital(undefined);
+  return pontuacaoDoEdital((await repo.obterEdital(s.concursoSlug))?.prova);
+}
+
 export async function simuladoParaProva(repo: Repositorio, usuarioId: string, id: string): Promise<SimuladoParaTela | null> {
   const sim = await repo.obterSimuladoParaProva(usuarioId, id);
   if (!sim) return null;
-  const p = pontuacaoDoEdital((await repo.obterEdital(sim.concursoSlug))?.prova);
-  return { ...sim, pontuacao: { acerto: p.acerto, erro: p.erro } };
+  const p = await pontuacaoDoSimulado(repo, sim);
+  const { config: _config, ...semConfig } = sim; // o pedido fica no servidor
+  return { ...semConfig, pontuacao: { acerto: p.acerto, erro: p.erro } };
 }
 
 export async function registrarResposta(repo: Repositorio, usuarioId: string, id: string, r: RespostaEntrada): Promise<ResultadoGravacao> {
@@ -113,13 +228,22 @@ export async function finalizarSimulado(repo: Repositorio, usuarioId: string, id
   if (existente) return existente;
   const completo = await repo.carregarSimuladoCompleto(usuarioId, id);
   if (!completo) throw new ErroDeNegocio("Simulado não encontrado.");
-  const edital = await repo.obterEdital(completo.concursoSlug);
+  const edital = completo.concursoSlug !== null ? await repo.obterEdital(completo.concursoSlug) : await editalDoSimuladoPorMateria(repo, completo);
   const opc = edital ? { edital } : {};
-  const pontuacao = pontuacaoDoEdital(edital?.prova);
+  const pontuacao = await pontuacaoDoSimulado(repo, completo);
   const correcao = corrigir(completo.simulado, completo.respostas, pontuacao);
   const relatorio = gerarRelatorio(completo.simulado, completo.respostas, { ...opc, pontuacao });
   await repo.finalizar(usuarioId, id, correcao, relatorio);
   return relatorio;
+}
+
+/** Edital "da matéria" (só nomes dos itens) para o relatório de um simulado entre concursos. */
+async function editalDoSimuladoPorMateria(repo: Repositorio, s: { materiaSlug: string | null; config: Record<string, unknown>; simulado: { itens: readonly unknown[] } }): Promise<Edital | null> {
+  const materia = (await repo.listarMaterias()).find((m) => m.slug === s.materiaSlug);
+  if (!materia) return null;
+  const slugs = Array.isArray(s.config["concursos"]) ? (s.config["concursos"] as unknown[]).filter((x): x is string => typeof x === "string") : Object.keys(materia.concursos);
+  const editais = (await Promise.all(slugs.map((x) => repo.obterEdital(x)))).filter((e): e is Edital => e !== null);
+  return editalDaMateria(materia, editais, s.simulado.itens.length);
 }
 
 export async function relatorioDoSimulado(repo: Repositorio, usuarioId: string, id: string): Promise<Relatorio | null> {

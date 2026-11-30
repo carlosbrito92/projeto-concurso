@@ -26,9 +26,18 @@ export interface MateriaDoConcurso {
   disciplinas: string[];
 }
 
+/** Matéria canônica com as disciplinas de TODOS os concursos que contam nela (chave = slug do concurso). */
+export interface MateriaGeral {
+  slug: string;
+  nome: string;
+  concursos: Record<string, string[]>;
+}
+
 export interface SimuladoResumo {
   id: string;
-  concursoSlug: string;
+  /** null = simulado por matéria entre concursos (ver materiaSlug). */
+  concursoSlug: string | null;
+  materiaSlug: string | null;
   status: StatusSimulado;
   modo: string;
   criadoEm: string;
@@ -46,14 +55,17 @@ export interface RespostaSalva {
 /** O que a tela da prova recebe: itens SEM gabarito + respostas já salvas. */
 export interface SimuladoParaProva {
   id: string;
-  concursoSlug: string;
+  concursoSlug: string | null;
+  materiaSlug: string | null;
+  /** Pedido gravado com o simulado (servidor). Não repassar ao navegador. */
+  config: Record<string, unknown>;
   status: StatusSimulado;
   itens: ItemCliente[];
   respostas: Record<number, RespostaSalva>;
 }
 
 /** O que a tela da prova usa: o simulado (sem gabarito) + a regra de pontuação do concurso (para avisar do desconto por erro). */
-export interface SimuladoParaTela extends SimuladoParaProva {
+export interface SimuladoParaTela extends Omit<SimuladoParaProva, "config"> {
   pontuacao: { acerto: number; erro: number };
 }
 
@@ -66,7 +78,9 @@ export interface RespostaEntrada {
 
 export interface SimuladoCompleto {
   simulado: Simulado;
-  concursoSlug: string;
+  concursoSlug: string | null;
+  materiaSlug: string | null;
+  config: Record<string, unknown>;
   status: StatusSimulado;
   respostas: Resposta[];
 }
@@ -233,12 +247,16 @@ export interface RepositorioAdmin {
 export interface Repositorio extends RepositorioAdmin {
   listarConcursos(): Promise<ConcursoResumo[]>;
   obterEdital(slug: string): Promise<Edital | null>;
+  /** Todas as matérias canônicas, na ordem da tabela `materia`, com as disciplinas de cada concurso ligadas a elas. */
+  listarMaterias(): Promise<MateriaGeral[]>;
   /** Matérias canônicas com questão possível neste concurso, na ordem da tabela `materia`. Vazio se o concurso não tem mapeamento. */
   materiasDoConcurso(slug: string): Promise<MateriaDoConcurso[]>;
   /** Servidor: banco de questões COM gabarito. Nunca devolver ao navegador. */
   carregarPool(slug: string): Promise<Questao[]>;
-  vistasDoUsuario(usuarioId: string, slug: string): Promise<Record<string, number>>;
-  criarSimulado(usuarioId: string, concursoSlug: string, simulado: Simulado, meta: { modo: string; config: Record<string, unknown> }): Promise<void>;
+  /** Quantas vezes o aluno viu cada questão; sem slug, em todos os simulados dele (inclusive por matéria). */
+  vistasDoUsuario(usuarioId: string, slug?: string): Promise<Record<string, number>>;
+  /** concursoSlug null exige meta.materiaSlug (modo "materia", simulado entre concursos). */
+  criarSimulado(usuarioId: string, concursoSlug: string | null, simulado: Simulado, meta: { modo: string; config: Record<string, unknown>; materiaSlug?: string | null }): Promise<void>;
   listarSimulados(usuarioId: string, slug?: string): Promise<SimuladoResumo[]>;
   obterSimuladoParaProva(usuarioId: string, id: string): Promise<SimuladoParaProva | null>;
   gravarResposta(usuarioId: string, id: string, r: RespostaEntrada): Promise<ResultadoGravacao>;

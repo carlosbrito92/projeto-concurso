@@ -5,9 +5,9 @@ import { letraCorreta, paraCliente } from "@concurso/engine";
 import type { Edital, ItemCliente, ItemSimulado, Letra, Questao, Relatorio, Resposta, Sessao, Simulado } from "@concurso/engine";
 import { exigir } from "../ambiente.ts";
 import { avisosDeVersao } from "../selo.ts";
-import { materiasDoConcurso } from "../materias.ts";
+import { materiasDoConcurso, materiasGerais } from "../materias.ts";
 import { ErroDeNegocio, LIMITE_REPORTES_DIA, TAMANHO_PAGINA_ADMIN } from "../tipos.ts";
-import type { ConcursoResumo, MateriaDoConcurso, CorrecaoPosterior, MotivoReporte, ReporteAluno, StatusReporte, RegistroAlteracao, TipoRegistro, QuestaoAdmin, Repositorio, ReporteAdmin, ResolucaoReporte, RespostaEntrada, RespostaSalva, ResultadoGravacao, SimuladoCompleto, SimuladoParaProva, SimuladoResumo, StatusSimulado } from "../tipos.ts";
+import type { ConcursoResumo, MateriaDoConcurso, MateriaGeral, CorrecaoPosterior, MotivoReporte, ReporteAluno, StatusReporte, RegistroAlteracao, TipoRegistro, QuestaoAdmin, Repositorio, ReporteAdmin, ResolucaoReporte, RespostaEntrada, RespostaSalva, ResultadoGravacao, SimuladoCompleto, SimuladoParaProva, SimuladoResumo, StatusSimulado } from "../tipos.ts";
 import type { Database, Json } from "./db-tipos.ts";
 
 type Cliente = SupabaseClient<Database>;
@@ -102,7 +102,7 @@ export function criarRepoSupabase(getToken: () => Promise<string | null>): Repos
 
   async function simuladoCompleto(usuarioId: string, id: string): Promise<SimuladoCompleto | null> {
     const adm = a();
-    const sim = ok(await adm.from("simulado").select("id,seed,criado_em,status,concurso_slug").eq("id", id).eq("usuario_id", usuarioId).maybeSingle(), "simulado");
+    const sim = ok(await adm.from("simulado").select("id,seed,criado_em,status,concurso_slug,materia_slug,config").eq("id", id).eq("usuario_id", usuarioId).maybeSingle(), "simulado");
     if (!sim) return null;
     const itens = ok(await adm.from("simulado_item").select("posicao,questao_id,peso,ordem").eq("simulado_id", id).order("posicao"), "itens") ?? [];
     const gabs = ok(await adm.from("simulado_gabarito").select("posicao,snapshot").eq("simulado_id", id), "snapshots") ?? [];
@@ -114,7 +114,7 @@ export function criarRepoSupabase(getToken: () => Promise<string | null>): Repos
       const item = itens[r.posicao - 1];
       return item ? [{ questaoId: item.questao_id, letra: (r.letra as Letra | null) ?? null, ...(r.tempo_ms !== null ? { tempoMs: r.tempo_ms } : {}), chute: r.chute }] : [];
     });
-    return { simulado: { id: sim.id, seed: sim.seed, criadoEm: sim.criado_em, itens: itensSim }, concursoSlug: sim.concurso_slug, status: sim.status as StatusSimulado, respostas };
+    return { simulado: { id: sim.id, seed: sim.seed, criadoEm: sim.criado_em, itens: itensSim }, concursoSlug: sim.concurso_slug, materiaSlug: sim.materia_slug, config: (sim.config ?? {}) as Record<string, unknown>, status: sim.status as StatusSimulado, respostas };
   }
 
   return {
@@ -150,6 +150,12 @@ export function criarRepoSupabase(getToken: () => Promise<string | null>): Repos
       };
     },
 
+    async listarMaterias(): Promise<MateriaGeral[]> {
+      const cli = u();
+      const [mats, ligs] = await Promise.all([cli.from("materia").select("slug,nome,ordem"), cli.from("disciplina_materia").select("concurso_slug,disciplina_id,materia_slug")]);
+      return materiasGerais(ok(mats, "matérias") ?? [], ok(ligs, "ligações das matérias") ?? []);
+    },
+
     async materiasDoConcurso(slug): Promise<MateriaDoConcurso[]> {
       const cli = u(); // leitura liberada para authenticated (materia_leitura, disciplina_materia_leitura)
       const [mats, ligs] = await Promise.all([
@@ -169,7 +175,9 @@ export function criarRepoSupabase(getToken: () => Promise<string | null>): Repos
 
     async vistasDoUsuario(_usuarioId, slug) {
       const cli = u(); // RLS: só os simulados do próprio aluno
-      const sims = ok(await cli.from("simulado").select("id").eq("concurso_slug", slug), "simulados") ?? [];
+      let consulta = cli.from("simulado").select("id");
+      if (slug !== undefined) consulta = consulta.eq("concurso_slug", slug);
+      const sims = ok(await consulta, "simulados") ?? [];
       const meus = new Set(sims.map((s) => s.id));
       if (meus.size === 0) return {};
       const itens = await todas((de, ate) => cli.from("simulado_item").select("simulado_id,questao_id,posicao").order("simulado_id").order("posicao").range(de, ate), "itens vistos");
@@ -182,7 +190,7 @@ export function criarRepoSupabase(getToken: () => Promise<string | null>): Repos
       const adm = a();
       const itensCliente: ItemCliente[] = paraCliente(simulado).itens;
       try {
-        ok(await adm.from("simulado").insert({ id: simulado.id, usuario_id: usuarioId, concurso_slug: concursoSlug, seed: simulado.seed, modo: meta.modo, config: meta.config as Json, criado_em: simulado.criadoEm }).select("id").single(), "criar simulado");
+        ok(await adm.from("simulado").insert({ id: simulado.id, usuario_id: usuarioId, concurso_slug: concursoSlug, materia_slug: meta.materiaSlug ?? null, seed: simulado.seed, modo: meta.modo, config: meta.config as Json, criado_em: simulado.criadoEm }).select("id").single(), "criar simulado");
         ok(await adm.from("simulado_item").insert(simulado.itens.map((it, i) => ({ simulado_id: simulado.id, posicao: i + 1, questao_id: it.questaoId, peso: it.peso, ordem: it.ordem, payload: itensCliente[i] as unknown as Json }))).select("posicao"), "criar itens");
         ok(await adm.from("simulado_gabarito").insert(simulado.itens.map((it, i) => ({ simulado_id: simulado.id, posicao: i + 1, letra_correta: letraCorreta(it), snapshot: it.snapshot as unknown as Json }))).select("posicao"), "criar gabaritos");
       } catch (e) {
@@ -193,7 +201,7 @@ export function criarRepoSupabase(getToken: () => Promise<string | null>): Repos
 
     async listarSimulados(_usuarioId, slug): Promise<SimuladoResumo[]> {
       const cli = u();
-      let q = cli.from("simulado").select("id,concurso_slug,status,modo,criado_em,finalizado_em").order("criado_em", { ascending: false }).limit(100);
+      let q = cli.from("simulado").select("id,concurso_slug,materia_slug,status,modo,criado_em,finalizado_em").order("criado_em", { ascending: false }).limit(100);
       if (slug) q = q.eq("concurso_slug", slug);
       const sims = ok(await q, "simulados") ?? [];
       if (sims.length === 0) return [];
@@ -203,12 +211,12 @@ export function criarRepoSupabase(getToken: () => Promise<string | null>): Repos
       for (const i of itens) total.set(i.simulado_id, (total.get(i.simulado_id) ?? 0) + 1);
       const rels = ok(await cli.from("relatorio_simulado").select("simulado_id,conteudo").in("simulado_id", ids), "relatórios") ?? [];
       const acertos = new Map(rels.map((r) => [r.simulado_id, ((r.conteudo as { resumo?: { acertos?: number } }).resumo?.acertos ?? null) as number | null]));
-      return sims.map((s) => ({ id: s.id, concursoSlug: s.concurso_slug, status: s.status as StatusSimulado, modo: s.modo, criadoEm: s.criado_em, finalizadoEm: s.finalizado_em, total: total.get(s.id) ?? 0, acertos: acertos.get(s.id) ?? null }));
+      return sims.map((s) => ({ id: s.id, concursoSlug: s.concurso_slug, materiaSlug: s.materia_slug, status: s.status as StatusSimulado, modo: s.modo, criadoEm: s.criado_em, finalizadoEm: s.finalizado_em, total: total.get(s.id) ?? 0, acertos: acertos.get(s.id) ?? null }));
     },
 
     async obterSimuladoParaProva(_usuarioId, id): Promise<SimuladoParaProva | null> {
       const cli = u();
-      const sim = ok(await cli.from("simulado").select("id,concurso_slug,status").eq("id", id).maybeSingle(), "simulado");
+      const sim = ok(await cli.from("simulado").select("id,concurso_slug,materia_slug,config,status").eq("id", id).maybeSingle(), "simulado");
       if (!sim) return null; // RLS esconde simulado de outro aluno
       const itens = ok(await cli.from("simulado_item").select("posicao,payload,questao_id,questao_versao").eq("simulado_id", id).order("posicao"), "itens") ?? [];
       const resp = ok(await cli.from("resposta").select("posicao,letra,tempo_ms,chute").eq("simulado_id", id), "respostas") ?? [];
@@ -221,7 +229,7 @@ export function criarRepoSupabase(getToken: () => Promise<string | null>): Repos
         const selo = avisosDeVersao(i.questao_versao, correcoes.get(i.questao_id) ?? []);
         return selo.length ? { ...p, avisos: [...selo, ...p.avisos] } : p;
       });
-      return { id: sim.id, concursoSlug: sim.concurso_slug, status: sim.status as StatusSimulado, itens: comSelo, respostas };
+      return { id: sim.id, concursoSlug: sim.concurso_slug, materiaSlug: sim.materia_slug, config: (sim.config ?? {}) as Record<string, unknown>, status: sim.status as StatusSimulado, itens: comSelo, respostas };
     },
 
     async gravarResposta(_usuarioId, id, e: RespostaEntrada): Promise<ResultadoGravacao> {
