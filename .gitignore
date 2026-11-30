@@ -27,3 +27,4 @@ conteudo/provas/*/02-json/revisao-classificacao.csv
 next-env.d.ts
 apps/web/e2e/shots/
 *.tsbuildinfo
+apps/web/shots/
