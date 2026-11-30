@@ -28,7 +28,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
     );
   }
   const atual = concursos.find((x) => x.slug === c) ?? concursos[0]!;
-  const [edital, simulados, pan] = await Promise.all([repo.obterEdital(atual.slug), repo.listarSimulados(usuario, atual.slug), panorama(repo, usuario, atual.slug)]);
+  const [edital, materias, simulados, pan] = await Promise.all([repo.obterEdital(atual.slug), repo.materiasDoConcurso(atual.slug), repo.listarSimulados(usuario, atual.slug), panorama(repo, usuario, atual.slug)]);
   const temHistorico = simulados.some((s) => s.status === "finalizado");
 
   return (
@@ -52,7 +52,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
       <div className="grade">
         <section className="painel col-7" aria-labelledby="sec-novo">
           <h2 id="sec-novo" className="titulo-sec">Novo simulado</h2>
-          <FormNovoSimulado concursoSlug={atual.slug} disciplinas={(edital?.disciplinas ?? []).map((d) => ({ id: d.id, nome: d.nome }))} temHistorico={temHistorico} />
+          <FormNovoSimulado concursoSlug={atual.slug} materias={materias.map((m) => ({ slug: m.slug, nome: m.nome }))} disciplinas={(edital?.disciplinas ?? []).map((d) => ({ id: d.id, nome: d.nome }))} temHistorico={temHistorico} />
         </section>
 
         <section className="painel col-5" aria-labelledby="sec-foco">

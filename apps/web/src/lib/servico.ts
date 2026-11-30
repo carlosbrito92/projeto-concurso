@@ -1,5 +1,6 @@
-import { chaveDisciplina, corrigir, gerarRelatorio, gerarRelatorioAcumulado, montarSimulado, pesosDoEdital, pontuacaoDoEdital, selecionar } from "@concurso/engine";
+import { corrigir, gerarRelatorio, gerarRelatorioAcumulado, montarSimulado, pesosDoEdital, pontuacaoDoEdital, selecionar } from "@concurso/engine";
 import type { Letra, PoliticaElegibilidade, Relatorio } from "@concurso/engine";
+import { chavesDaMateria } from "./materias.ts";
 import { ErroDeNegocio, LIMITE_REGISTRO_RESUMO, LIMITE_REGISTRO_TITULO, LIMITE_REPORTE_TEXTO, MOTIVOS_REPORTE, TIPOS_PUBLICAVEIS } from "./tipos.ts";
 import type { CorrecaoEntrada, MotivoReporte, TipoRegistro, Repositorio, RepositorioAdmin, ResolucaoReporte, RespostaEntrada, ResultadoGravacao, ResultadoReporte, SimuladoParaTela } from "./tipos.ts";
 
@@ -8,8 +9,10 @@ export const TAMANHOS_PERMITIDOS = [5, 10, 20, 30, 50] as const;
 export interface PedidoSimulado {
   concursoSlug: string;
   n: number;
-  /** Chave de disciplina (ex.: "D07+D08"); vazio = todas. */
+  /** Id de disciplina do edital (ex.: "D07"); vazio = todas. Mantido por compatibilidade: a tela agora manda `materia`. */
   disciplina?: string;
+  /** Slug da matéria canônica (ex.: "direito-penal"); vale as disciplinas deste concurso ligadas a ela. Tem prioridade sobre `disciplina`. */
+  materia?: string;
   priorizarFracos?: boolean;
 }
 
@@ -40,8 +43,17 @@ export async function criarSimulado(
   ]);
   const foco = sessoes.length > 0 ? fracosDoRelatorio(gerarRelatorioAcumulado(sessoes, { edital })) : undefined;
 
-  // O aluno escolhe uma disciplina do edital (ex.: D07); a prova pode tê-la agrupada (ex.: "D07+D08"): vale toda chave que a contenha.
-  const chaves = pedido.disciplina ? [...new Set(pool.map(chaveDisciplina).filter((k) => k.split("+").includes(pedido.disciplina as string)))] : undefined;
+  // Matéria canônica: vira as disciplinas deste concurso ligadas a ela (tabelas materia/disciplina_materia).
+  let disciplinasAlvo: string[] | undefined = pedido.disciplina ? [pedido.disciplina] : undefined;
+  let materia: { slug: string; nome: string } | null = null;
+  if (pedido.materia) {
+    const m = (await repo.materiasDoConcurso(pedido.concursoSlug)).find((x) => x.slug === pedido.materia);
+    if (!m) throw new ErroDeNegocio("Essa matéria não é cobrada neste concurso. Escolha outra na lista.");
+    materia = { slug: m.slug, nome: m.nome };
+    disciplinasAlvo = m.disciplinas;
+  }
+  // A prova pode ter disciplinas agrupadas (ex.: "D07+D08"): vale toda chave que contenha uma das disciplinas escolhidas.
+  const chaves = disciplinasAlvo ? chavesDaMateria(pool, disciplinasAlvo) : undefined;
 
   const seed = `${usuarioId}:${contexto.agora().toISOString()}:${contexto.aleatorio()}`;
   const sel = selecionar(pool, {
@@ -66,8 +78,16 @@ export async function criarSimulado(
     embaralharQuestoes: false,
   });
   await repo.criarSimulado(usuarioId, pedido.concursoSlug, simulado, {
-    modo: pedido.disciplina ? "disciplina" : "misto",
-    config: { n: pedido.n, disciplina: pedido.disciplina ?? null, priorizarFracos: !!pedido.priorizarFracos, avisos: sel.avisos },
+    // O banco aceita os modos misto/disciplina/revisao: simulado por matéria (dentro do concurso) é gravado como "disciplina".
+    modo: disciplinasAlvo ? "disciplina" : "misto",
+    config: {
+      n: pedido.n,
+      disciplina: materia ? null : (pedido.disciplina ?? null),
+      materia: materia?.slug ?? null,
+      ...(materia ? { materiaNome: materia.nome, disciplinas: disciplinasAlvo } : {}),
+      priorizarFracos: !!pedido.priorizarFracos,
+      avisos: sel.avisos,
+    },
   });
   return simulado.id;
 }

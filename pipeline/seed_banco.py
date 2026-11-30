@@ -24,6 +24,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 CONCURSOS = RAIZ / "conteudo" / "concursos"
 PROVAS = RAIZ / "conteudo" / "provas"
 BANCAS = RAIZ / "conteudo" / "bancas"
+MATERIAS = RAIZ / "conteudo" / "materias.json"
 
 
 def ler(p: Path):
@@ -77,6 +78,28 @@ def montar() -> tuple[list[dict], dict, list[str]]:
                 ordem += 1
                 add("item_edital", ["concurso_slug", "id"], {"concurso_slug": slug, "id": it["id"], "disciplina_id": d["id"], "numero": it["numero"], "texto": it["texto"],
                                                            "pai": it["pai"], "pagina": it["pagina"], "ordem": ordem})
+
+    # 1b) matérias canônicas (iguais entre concursos) e as disciplinas de cada edital que contam em cada uma
+    if MATERIAS.exists():
+        mat = ler(MATERIAS)
+        ligadas: set[tuple[str, str]] = set()
+        for m in mat["materias"]:
+            add("materia", ["slug"], {"slug": m["slug"], "nome": m["nome"], "ordem": m["ordem"]})
+        for m in mat["materias"]:
+            for slug, discs in m["disciplinas"].items():
+                if slug not in concursos:
+                    avisos.append(f"materias.json: concurso '{slug}' sem edital.json; ligação de '{m['slug']}' ignorada")
+                    continue
+                validas = {d["id"] for d in concursos[slug]["disciplinas"]}
+                for d in discs:
+                    if d not in validas:
+                        raise SystemExit(f"materias.json: {slug} não tem a disciplina {d} (matéria {m['slug']})")
+                    ligadas.add((slug, d))
+                    add("disciplina_materia", ["concurso_slug", "disciplina_id", "materia_slug"], {"concurso_slug": slug, "disciplina_id": d, "materia_slug": m["slug"]})
+        for slug, ed in concursos.items():
+            soltas = [d["id"] for d in ed["disciplinas"] if (slug, d["id"]) not in ligadas]
+            if soltas:
+                avisos.append(f"{slug}: disciplina(s) sem matéria em conteudo/materias.json: {', '.join(soltas)} (não entram no filtro por matéria)")
 
     # 2) perfis de banca (só estatísticas)
     for bp in sorted(BANCAS.glob("*.json")):

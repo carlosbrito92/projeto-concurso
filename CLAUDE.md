@@ -66,6 +66,12 @@ python3 -I pipeline/edital_para_json.py conteudo/concursos/<slug>
 - **Registro de alterações** (`registro_alteracao`, página `/novidades`): somente leitura para o aluno; só o servidor inclui; imutável (gatilho barra UPDATE/DELETE/TRUNCATE). O aluno lê só `id, criado_em, tipo, titulo, resumo, concurso_slug` (nunca autor nem questão). O admin publica em `/admin/registro` (`novidade`, `conteudo`, `correcao`); `questao_retirada` é automático (gerado por `resolver_reporte`, sem a justificativa interna). Texto de aluno: nunca enunciado, gabarito nem justificativa.
 - Próximo (combinado): `conhecimento` (`KNOW###`) com fonte e vigência para explicar o gabarito.
 
+## Matérias canônicas (filtro do simulado)
+
+- `conteudo/materias.json` é a fonte da verdade das **matérias** (iguais entre concursos, ex.: `direito-penal`) e de quais disciplinas de cada edital contam em cada uma. Uma disciplina pode contar em mais de uma matéria (AM D09 = penal + processual + extravagante); questão agrupada (MA `D07+D08`) entra nas duas. No banco: tabelas `materia` e `disciplina_materia` (migração `20261129115756_materias_unificadas`), carregadas por `seed_banco.py`; o teste `apps/web/test/materias.test.ts` confere que o JSON e a migração têm o mesmo conteúdo.
+- Concurso novo: ligar **todas** as disciplinas do edital a uma matéria em `materias.json` (o `seed_banco.py` avisa as soltas; o teste falha).
+- O painel oferece "Matéria" no novo simulado (concurso sem matérias ligadas volta ao filtro por disciplina). O simulado continua preso a um concurso: o banco exige `simulado.concurso_slug` e só aceita os modos `misto`/`disciplina`/`revisao`; por matéria grava `modo = 'disciplina'` com `config.materia`. Simulado por matéria **entre concursos** depende de migração (ainda não feita).
+
 ## Catálogo de concursos (seletor do painel)
 
 - Cada concurso tem uma **área** (`concurso.area`, slug; vem de `meta.json` → `edital.json` v1.1 → `seed_banco.py`). Concurso novo **precisa** de `"area"` no `meta.json` (ex.: `seguranca-publica`, `justica`, `fiscal`, `administrativa`, `saude`...). O rótulo e a ordem das áreas ficam em `apps/web/src/lib/areas.ts`; área sem rótulo aparece com o nome derivado do slug (nova área não exige migração).

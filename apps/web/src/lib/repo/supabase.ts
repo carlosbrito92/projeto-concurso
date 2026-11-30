@@ -5,8 +5,9 @@ import { letraCorreta, paraCliente } from "@concurso/engine";
 import type { Edital, ItemCliente, ItemSimulado, Letra, Questao, Relatorio, Resposta, Sessao, Simulado } from "@concurso/engine";
 import { exigir } from "../ambiente.ts";
 import { avisosDeVersao } from "../selo.ts";
+import { materiasDoConcurso } from "../materias.ts";
 import { ErroDeNegocio, LIMITE_REPORTES_DIA, TAMANHO_PAGINA_ADMIN } from "../tipos.ts";
-import type { ConcursoResumo, CorrecaoPosterior, MotivoReporte, ReporteAluno, StatusReporte, RegistroAlteracao, TipoRegistro, QuestaoAdmin, Repositorio, ReporteAdmin, ResolucaoReporte, RespostaEntrada, RespostaSalva, ResultadoGravacao, SimuladoCompleto, SimuladoParaProva, SimuladoResumo, StatusSimulado } from "../tipos.ts";
+import type { ConcursoResumo, MateriaDoConcurso, CorrecaoPosterior, MotivoReporte, ReporteAluno, StatusReporte, RegistroAlteracao, TipoRegistro, QuestaoAdmin, Repositorio, ReporteAdmin, ResolucaoReporte, RespostaEntrada, RespostaSalva, ResultadoGravacao, SimuladoCompleto, SimuladoParaProva, SimuladoResumo, StatusSimulado } from "../tipos.ts";
 import type { Database, Json } from "./db-tipos.ts";
 
 type Cliente = SupabaseClient<Database>;
@@ -147,6 +148,15 @@ export function criarRepoSupabase(getToken: () => Promise<string | null>): Repos
         })),
         grupos: (ok(grupos, "grupos") ?? []).map((g) => ({ nome: g.nome, questoes: g.questoes, disciplinas: g.disciplinas })),
       };
+    },
+
+    async materiasDoConcurso(slug): Promise<MateriaDoConcurso[]> {
+      const cli = u(); // leitura liberada para authenticated (materia_leitura, disciplina_materia_leitura)
+      const [mats, ligs] = await Promise.all([
+        cli.from("materia").select("slug,nome,ordem"),
+        cli.from("disciplina_materia").select("disciplina_id,materia_slug").eq("concurso_slug", slug),
+      ]);
+      return materiasDoConcurso(ok(mats, "matérias") ?? [], ok(ligs, "matérias do concurso") ?? []);
     },
 
     async carregarPool(slug): Promise<Questao[]> {

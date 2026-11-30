@@ -5,6 +5,7 @@ import { politicaQuestoes } from "@/lib/ambiente";
 import { usuarioAtualId } from "@/lib/auth";
 import { repoAtual } from "@/lib/repo/index";
 import { criarSimulado, finalizarSimulado, registrarResposta, reportarQuestao } from "@/lib/servico";
+import { SLUG_MATERIA } from "@/lib/materias";
 import { ErroDeNegocio } from "@/lib/tipos";
 import type { RespostaEntrada, ResultadoGravacao } from "@/lib/tipos";
 
@@ -19,13 +20,15 @@ export async function criarSimuladoAction(_anterior: EstadoForm, dados: FormData
   const slug = String(dados.get("concurso") ?? "");
   const n = Number(dados.get("n"));
   const disciplina = String(dados.get("disciplina") ?? "");
+  const materia = String(dados.get("materia") ?? "");
   const fracos = dados.get("fracos") === "on";
   if (!/^[a-z0-9-]{1,80}$/.test(slug) || !Number.isInteger(n)) return { erro: "Não entendi o pedido. Recarregue a página e tente de novo." };
   if (disciplina && !/^D[0-9]{2}$/.test(disciplina)) return { erro: "Disciplina inválida." };
+  if (materia && (materia.length > 80 || !SLUG_MATERIA.test(materia))) return { erro: "Matéria inválida." };
 
   let id: string;
   try {
-    id = await criarSimulado(repoAtual(), usuario, { concursoSlug: slug, n, ...(disciplina ? { disciplina } : {}), priorizarFracos: fracos }, politicaQuestoes(), {
+    id = await criarSimulado(repoAtual(), usuario, { concursoSlug: slug, n, ...(materia ? { materia } : disciplina ? { disciplina } : {}), priorizarFracos: fracos }, politicaQuestoes(), {
       agora: () => new Date(),
       novoId: () => randomUUID(),
       aleatorio: () => randomBytes(6).toString("hex"),

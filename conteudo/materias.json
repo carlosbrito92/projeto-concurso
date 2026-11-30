@@ -1,0 +1,252 @@
+{
+  "schemaVersion": "1.0",
+  "descricao": "Matérias canônicas (iguais entre concursos) e as disciplinas de cada edital que contam nelas. Uma disciplina pode contar em mais de uma matéria (ex.: penal e processual penal juntas na mesma disciplina do edital).",
+  "materias": [
+    {
+      "slug": "lingua-portuguesa",
+      "nome": "Língua Portuguesa",
+      "ordem": 1,
+      "disciplinas": {
+        "crc-pr-quadrix-2022": ["D01"],
+        "crc-sp-quadrix-2025": ["D01"],
+        "pc-am-fgv-2021": ["D01"],
+        "pc-ma-fgv-2012": ["D01"],
+        "pc-mg-fgv-2024": ["D01"],
+        "pc-mg-fumarc-2014": ["D01"]
+      }
+    },
+    {
+      "slug": "raciocinio-logico-matematico",
+      "nome": "Raciocínio Lógico-Matemático",
+      "ordem": 2,
+      "disciplinas": {
+        "crc-pr-quadrix-2022": ["D03"],
+        "crc-sp-quadrix-2025": ["D02"],
+        "pc-am-fgv-2021": ["D04"],
+        "pc-ma-fgv-2012": ["D02"],
+        "pc-mg-fgv-2024": ["D02"]
+      }
+    },
+    {
+      "slug": "informatica",
+      "nome": "Informática",
+      "ordem": 3,
+      "disciplinas": {
+        "crc-pr-quadrix-2022": ["D02"],
+        "crc-sp-quadrix-2025": ["D03"],
+        "pc-am-fgv-2021": ["D05"],
+        "pc-ma-fgv-2012": ["D03"],
+        "pc-mg-fgv-2024": ["D03"],
+        "pc-mg-fumarc-2014": ["D05"]
+      }
+    },
+    {
+      "slug": "direito-constitucional",
+      "nome": "Direito Constitucional",
+      "ordem": 4,
+      "disciplinas": {
+        "pc-am-fgv-2021": ["D08"],
+        "pc-ma-fgv-2012": ["D05"],
+        "pc-mg-fgv-2024": ["D06"]
+      }
+    },
+    {
+      "slug": "direito-administrativo",
+      "nome": "Direito Administrativo",
+      "ordem": 5,
+      "disciplinas": {
+        "pc-am-fgv-2021": ["D10"],
+        "pc-ma-fgv-2012": ["D06"],
+        "pc-mg-fgv-2024": ["D05"]
+      }
+    },
+    {
+      "slug": "direito-penal",
+      "nome": "Direito Penal",
+      "ordem": 6,
+      "disciplinas": {
+        "pc-am-fgv-2021": ["D09"],
+        "pc-ma-fgv-2012": ["D07"],
+        "pc-mg-fgv-2024": ["D07"]
+      }
+    },
+    {
+      "slug": "direito-processual-penal",
+      "nome": "Direito Processual Penal",
+      "ordem": 7,
+      "disciplinas": {
+        "pc-am-fgv-2021": ["D09"],
+        "pc-ma-fgv-2012": ["D08"],
+        "pc-mg-fgv-2024": ["D08"]
+      }
+    },
+    {
+      "slug": "legislacao-penal-extravagante",
+      "nome": "Legislação Penal Extravagante",
+      "ordem": 8,
+      "disciplinas": {
+        "pc-am-fgv-2021": ["D09"],
+        "pc-mg-fgv-2024": ["D09"]
+      }
+    },
+    {
+      "slug": "direitos-humanos",
+      "nome": "Direitos Humanos",
+      "ordem": 9,
+      "disciplinas": {
+        "pc-mg-fgv-2024": ["D10"],
+        "pc-mg-fumarc-2014": ["D03"]
+      }
+    },
+    {
+      "slug": "medicina-legal",
+      "nome": "Medicina Legal",
+      "ordem": 10,
+      "disciplinas": {
+        "pc-mg-fgv-2024": ["D11"],
+        "pc-mg-fumarc-2014": ["D04"]
+      }
+    },
+    {
+      "slug": "criminologia",
+      "nome": "Criminologia",
+      "ordem": 11,
+      "disciplinas": {
+        "pc-mg-fgv-2024": ["D12"]
+      }
+    },
+    {
+      "slug": "contabilidade-geral",
+      "nome": "Contabilidade Geral",
+      "ordem": 12,
+      "disciplinas": {
+        "crc-pr-quadrix-2022": ["D06"],
+        "crc-sp-quadrix-2025": ["D08"],
+        "pc-am-fgv-2021": ["D07"]
+      }
+    },
+    {
+      "slug": "contabilidade-publica",
+      "nome": "Contabilidade Pública",
+      "ordem": 13,
+      "disciplinas": {
+        "crc-pr-quadrix-2022": ["D07"],
+        "crc-sp-quadrix-2025": ["D07"]
+      }
+    },
+    {
+      "slug": "auditoria",
+      "nome": "Auditoria",
+      "ordem": 14,
+      "disciplinas": {
+        "crc-sp-quadrix-2025": ["D09"]
+      }
+    },
+    {
+      "slug": "controladoria",
+      "nome": "Controladoria",
+      "ordem": 15,
+      "disciplinas": {
+        "crc-pr-quadrix-2022": ["D08"]
+      }
+    },
+    {
+      "slug": "matematica-financeira",
+      "nome": "Matemática Financeira",
+      "ordem": 16,
+      "disciplinas": {
+        "crc-pr-quadrix-2022": ["D11"]
+      }
+    },
+    {
+      "slug": "legislacao-etica-administracao-publica",
+      "nome": "Legislação e Ética na Administração Pública",
+      "ordem": 17,
+      "disciplinas": {
+        "crc-pr-quadrix-2022": ["D04"],
+        "crc-sp-quadrix-2025": ["D04"]
+      }
+    },
+    {
+      "slug": "legislacao-sistema-cfc-crc",
+      "nome": "Legislação do Sistema CFC/CRC",
+      "ordem": 18,
+      "disciplinas": {
+        "crc-pr-quadrix-2022": ["D12"],
+        "crc-sp-quadrix-2025": ["D05"]
+      }
+    },
+    {
+      "slug": "licitacoes-contratos",
+      "nome": "Licitações e Contratos",
+      "ordem": 19,
+      "disciplinas": {
+        "crc-pr-quadrix-2022": ["D09"]
+      }
+    },
+    {
+      "slug": "legislacao-tributaria",
+      "nome": "Legislação Tributária",
+      "ordem": 20,
+      "disciplinas": {
+        "crc-pr-quadrix-2022": ["D10"]
+      }
+    },
+    {
+      "slug": "legislacao-aplicada-contabilidade",
+      "nome": "Legislação Aplicada à Contabilidade",
+      "ordem": 21,
+      "disciplinas": {
+        "crc-sp-quadrix-2025": ["D06"]
+      }
+    },
+    {
+      "slug": "atualidades",
+      "nome": "Atualidades",
+      "ordem": 22,
+      "disciplinas": {
+        "crc-pr-quadrix-2022": ["D05"]
+      }
+    },
+    {
+      "slug": "nocoes-administracao",
+      "nome": "Noções de Administração",
+      "ordem": 23,
+      "disciplinas": {
+        "pc-am-fgv-2021": ["D06"]
+      }
+    },
+    {
+      "slug": "nocoes-direito-geral",
+      "nome": "Noções de Direito (geral)",
+      "ordem": 24,
+      "disciplinas": {
+        "pc-mg-fumarc-2014": ["D02"]
+      }
+    },
+    {
+      "slug": "geografia-historia-amazonas",
+      "nome": "Geografia e História do Amazonas",
+      "ordem": 25,
+      "disciplinas": {
+        "pc-am-fgv-2021": ["D02", "D03"]
+      }
+    },
+    {
+      "slug": "legislacao-estadual-maranhao",
+      "nome": "Legislação Estadual do Maranhão",
+      "ordem": 26,
+      "disciplinas": {
+        "pc-ma-fgv-2012": ["D04"]
+      }
+    },
+    {
+      "slug": "lei-organica-pcmg",
+      "nome": "Lei Orgânica da PCMG",
+      "ordem": 27,
+      "disciplinas": {
+        "pc-mg-fgv-2024": ["D04"]
+      }
+    }
+  ]
+}
