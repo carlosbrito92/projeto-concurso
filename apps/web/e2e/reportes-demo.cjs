@@ -30,7 +30,7 @@ const confere = (ok, msg) => { console.log((ok ? 'ok   ' : 'FALHA') + ' ' + msg)
     // --- aluno
     await p.goto(U + '/painel', { waitUntil: 'networkidle' });
     await p.selectOption('#n', '5');
-    await p.getByRole('button', { name: 'Começar simulado' }).click();
+    await p.getByRole('button', { name: 'Começar simulado', exact: true }).click();
     await p.waitForURL(/\/simulado\/[^/]+$/);
     await p.waitForSelector('.enunciado');
     await p.locator('details.reporte > summary').click();
