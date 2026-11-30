@@ -196,7 +196,7 @@ textarea { min-height: 96px; resize: vertical; line-height: 1.5; }
 /* ---- estados de carregamento: esqueleto ASCII ---- */
 .esqueleto { color: var(--texto-suave); white-space: pre; overflow: hidden; font-variant-ligatures: none; }
 @keyframes pulsar { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
-.esqueleto, .carregando-pulso { animation: pulsar 1.4s var(--entra) infinite; }
+.carregando-pulso { animation: pulsar 1.4s var(--entra) infinite; }
 
 /* ---- seletor de concursos (catálogo por área) ---- */
 .catalogo { border-top: 1px dashed var(--linha); padding-top: var(--e3); }
@@ -228,7 +228,40 @@ textarea { min-height: 96px; resize: vertical; line-height: 1.5; }
 .passos li { counter-increment: passo; display: grid; grid-template-columns: 5ch 1fr; gap: var(--e3); }
 .passos li::before { content: "[" counter(passo) "]"; font-weight: 700; }
 
+/* ---- ASCII v2 (CRT): fósforo azul dessaturado. Só em entrada (landing, login) e carregamento; uso diário fica no v1. ----
+   Contrastes sobre #0B0F14: texto 8,99:1, destaque 14,6:1, texto suave 6,37:1, linhas 5,06:1 (AA). Scanlines ≤ .08 para não custar contraste. */
+.crt {
+  --crt-bg: #0b0f14; --crt-fg: #9fb4c7; --crt-hi: #d6e2ec; --crt-dim: #536878;
+  --fundo: var(--crt-bg); --superficie: #121820; --texto: var(--crt-fg); --texto-suave: #8397a8;
+  --linha: #6f8696; --linha-suave: #2c3338; --primario: var(--crt-hi); --primario-texto: var(--crt-bg);
+  --hover: #1a222b; --selecionado: var(--crt-fg); --selecionado-texto: var(--crt-bg);
+  --perigo: #ff7b72; --perigo-fundo: #2a1514; --info-fundo: #1a2025; --foco: var(--crt-hi);
+  position: relative; background: var(--fundo); color: var(--texto);
+  text-shadow: 0 0 1px currentColor, 0 0 5px rgb(159 180 199 / 0.28);
+}
+.crt h1, .crt h2 { text-shadow: 0 0 2px currentColor, 0 0 12px rgb(159 180 199 / 0.45); }
+.crt .btn, .crt .btn-primario { text-shadow: none; }
+/* scanlines + vinheta em camada própria (não reprocessa o texto); o flicker oscila 2% só aqui */
+.crt::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background:
+    repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.08) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 62%, rgb(0 0 0 / 0.38) 100%);
+  animation: crt-flicker 3.2s steps(3) infinite;
+}
+@keyframes crt-flicker { 0%, 100% { opacity: 1; } 50% { opacity: 0.98; } }
+/* Ligar: a tela nasce de uma linha e abre na vertical (uma vez por sessão) */
+@keyframes crt-on {
+  0%   { transform: scale(0.6, 0.004); filter: brightness(3); }
+  55%  { transform: scale(1, 0.004); filter: brightness(3); }
+  100% { transform: scale(1, 1); filter: brightness(1); }
+}
+.crt.is-on { animation: crt-on 450ms var(--entra); }
+.crt-faixa { border-bottom: 1px solid var(--crt-dim); }
+.crt-pagina { min-height: 100vh; }
+
 /* ---- movimento reduzido ---- */
 @media (prefers-reduced-motion: reduce) {
+  .crt::after { animation: none; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }

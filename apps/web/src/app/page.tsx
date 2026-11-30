@@ -1,14 +1,22 @@
 import Link from "next/link";
 import type { Relatorio } from "@concurso/engine";
-import { Pagina } from "@/components/Pagina";
+import { Cabecalho } from "@/components/Cabecalho";
+import { Rodape } from "@/components/Rodape";
+import { Crt } from "@/components/Crt";
+import { Decodificar } from "@/components/Decodificar";
 import { RelatorioView } from "@/components/RelatorioView";
 import exemplo from "@/lib/exemplo-relatorio.json";
 
 export default function Inicio() {
   return (
-    <Pagina>
-      <section className="secao pilha" aria-labelledby="hero">
-        <h1 id="hero" className="hero-titulo">Simulados do seu edital, com o relatório do que estudar primeiro</h1>
+    <>
+      <Cabecalho />
+      <main id="conteudo">
+      {/* ASCII v2 (CRT) só na entrada; o resto da página, de leitura, segue no v1 */}
+      <Crt como="section" className="crt-faixa">
+      <div className="envoltorio">
+      <div className="secao pilha" aria-labelledby="hero" role="group">
+        <h1 id="hero" className="hero-titulo"><Decodificar texto="Simulados do seu edital, com o relatório do que estudar primeiro" /></h1>
         <p style={{ fontSize: "var(--t-lg)" }}>
           Escolha o concurso, resolva um simulado e veja em quais assuntos do edital você perde mais pontos. Cada resposta melhora o relatório.
         </p>
@@ -17,8 +25,10 @@ export default function Inicio() {
           <Link href="/sign-up" className="btn btn-primario">Criar conta e fazer um simulado</Link>
           <a href="#exemplo" className="btn btn-fantasma">Ver um relatório de exemplo</a>
         </div>
-      </section>
-
+      </div>
+      </div>
+      </Crt>
+      <div className="envoltorio">
       <section className="secao" aria-labelledby="como">
         <h2 id="como" className="titulo-sec" style={{ marginBottom: "var(--e5)" }}>Como funciona</h2>
         <ol className="passos">
@@ -44,6 +54,9 @@ export default function Inicio() {
           <RelatorioView r={exemplo as unknown as Relatorio} titulo="Panorama de 3 simulados" mostrarErros={false} />
         </div>
       </section>
-    </Pagina>
+      </div>
+      </main>
+      <Rodape />
+    </>
   );
 }
