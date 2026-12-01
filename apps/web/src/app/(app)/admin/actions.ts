@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { repoAdmin } from "@/lib/admin";
 import { corrigirQuestao, iniciarAnalise, publicarRegistro, resolverReporte } from "@/lib/servico";
-import { ErroDeNegocio } from "@/lib/tipos";
+import { ehErroDeNegocio } from "@/lib/tipos";
 
 export type EstadoResolucao = { erro: string | null; feito: boolean };
 
@@ -13,7 +13,7 @@ export async function resolverReporteAction(_anterior: EstadoResolucao, dados: F
     revalidatePath("/admin", "layout");
     return n === 0 ? { erro: "Esse reporte já tinha sido resolvido. A lista foi atualizada.", feito: true } : { erro: null, feito: true };
   } catch (e) {
-    if (e instanceof ErroDeNegocio) return { erro: e.message, feito: false };
+    if (ehErroDeNegocio(e)) return { erro: e.message, feito: false };
     console.error("resolverReporteAction", e);
     return { erro: "Não consegui salvar a resolução. Nada foi alterado: tente de novo.", feito: false };
   }
@@ -49,7 +49,7 @@ export async function corrigirQuestaoAction(_anterior: EstadoCorrecao, dados: Fo
     revalidatePath("/novidades");
     return v === 0 ? { erro: "Esse reporte já tinha sido resolvido. A lista foi atualizada.", versao: null } : { erro: null, versao: v };
   } catch (e) {
-    if (e instanceof ErroDeNegocio) return { erro: e.message, versao: null };
+    if (ehErroDeNegocio(e)) return { erro: e.message, versao: null };
     console.error("corrigirQuestaoAction", e);
     return { erro: "Não consegui salvar a correção. Nada foi alterado: tente de novo.", versao: null };
   }
@@ -65,7 +65,7 @@ export async function publicarRegistroAction(anterior: EstadoPublicacao, dados: 
     revalidatePath("/admin/registro");
     return { erro: null, publicado: anterior.publicado + 1 };
   } catch (e) {
-    if (e instanceof ErroDeNegocio) return { erro: e.message, publicado: anterior.publicado };
+    if (ehErroDeNegocio(e)) return { erro: e.message, publicado: anterior.publicado };
     console.error("publicarRegistroAction", e);
     return { erro: "Não consegui publicar agora. Nada foi registrado: tente de novo.", publicado: anterior.publicado };
   }

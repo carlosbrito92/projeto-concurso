@@ -7,7 +7,9 @@ import { contagemPorBanca, contagemPorConcurso, contagemPorMateria, totalDisponi
 import type { FiltroSimulado, LinhaCatalogo } from "@/lib/filtro-simulado";
 import { FORMATOS, ROTULO_FORMATO } from "@/lib/simulado-materia";
 import type { FormatoSimulado } from "@/lib/simulado-materia";
+import type { ConfigModelo, ModeloSalvo } from "@/lib/modelos";
 import type { MateriaGeral } from "@/lib/tipos";
+import { ListaModelos, SalvarModelo } from "./ModelosSimulado";
 import { Spinner } from "./Spinner";
 
 export interface GrupoOpcao {
@@ -54,7 +56,7 @@ function CaixaGrupo({ id, marcadas, total, onChange, children }: { id: string; m
  * e cada linha mostra quantas questões existem com os filtros atuais; os números mudam na hora. Múltipla escolha e
  * Certo/Errado não se misturam (regras de nota diferentes): o formato é uma escolha, e a tela avisa quando está vazio.
  */
-export function FormMontarSimulado({ materias, grupos, concursos, catalogo }: { materias: MateriaGeral[]; grupos: GrupoOpcao[]; concursos: ConcursoOpcao[]; catalogo: LinhaCatalogo[] }) {
+export function FormMontarSimulado({ materias, grupos, concursos, catalogo, modelos }: { materias: MateriaGeral[]; grupos: GrupoOpcao[]; concursos: ConcursoOpcao[]; catalogo: LinhaCatalogo[]; modelos: ModeloSalvo[] }) {
   const id = useId();
   const [estado, acao] = useActionState<EstadoForm, FormData>(criarSimuladoMateriaAction, { erro: null });
   const [formato, setFormato] = useState<FormatoSimulado>("multipla");
@@ -62,6 +64,8 @@ export function FormMontarSimulado({ materias, grupos, concursos, catalogo }: { 
   const [bancas, setBancas] = useState<string[]>([]);
   const [marcadosConcursos, setMarcadosConcursos] = useState<string[]>(() => concursos.map((c) => c.slug));
   const [sel, setSel] = useState<string[]>([]);
+  const [n, setN] = useState("10");
+  const topo = useRef<HTMLDivElement>(null);
 
   const todosConcursos = marcadosConcursos.length === concursos.length;
   const filtro: FiltroSimulado = useMemo(
@@ -83,11 +87,28 @@ export function FormMontarSimulado({ materias, grupos, concursos, catalogo }: { 
   const alternar = (lista: string[], valor: string, ligado: boolean) => (ligado ? [...new Set([...lista, valor])] : lista.filter((x) => x !== valor));
   const marcaveis = (g: GrupoOpcao) => g.materias.filter((s) => (nMateria[s] ?? 0) > 0 || sel.includes(s));
 
+  const nomeMateria = (slug: string) => porSlug.get(slug)?.nome ?? slug;
+  const materiasExistentes = useMemo(() => new Set(materias.map((m) => m.slug)), [materias]);
+  const concursosExistentes = useMemo(() => new Set(concursos.map((c) => c.slug)), [concursos]);
+  /** Traz os filtros de um modelo de volta ao seletor, para o aluno ajustar antes de começar. */
+  const aplicarModelo = (c: ConfigModelo) => {
+    setFormato(c.formato);
+    setAno(c.ano !== null ? String(c.ano) : "");
+    setBancas(c.bancas);
+    setMarcadosConcursos(c.concursos.length > 0 ? c.concursos : concursos.map((x) => x.slug));
+    setSel(c.materias);
+    setN(String(c.n));
+    topo.current?.scrollIntoView({ block: "start" });
+  };
+  const atual: ConfigModelo = { materias: sel, bancas, concursos: todosConcursos ? [] : marcadosConcursos, formato, n: Number(n), ano: ano ? Number(ano) : null };
+
   const semMateria = selecionadas.length === 0;
   const vazio = !semMateria && total === 0;
 
   return (
-    <form action={acao} className="pilha" aria-describedby={estado.erro ? `${id}-erro` : undefined}>
+    <div className="pilha" ref={topo}>
+      <ListaModelos modelos={modelos} nomeMateria={nomeMateria} materiasExistentes={materiasExistentes} concursosExistentes={concursosExistentes} onAjustar={aplicarModelo} />
+      <form action={acao} className="pilha" aria-describedby={estado.erro ? `${id}-erro` : undefined}>
       <input type="hidden" name="concursosListados" value="1" />
 
       <fieldset className="pilha-p" style={{ border: 0, padding: 0, margin: 0 }}>
@@ -147,7 +168,7 @@ export function FormMontarSimulado({ materias, grupos, concursos, catalogo }: { 
         </div>
         <div className="campo col-4">
           <label htmlFor={`${id}-n`}>Quantas questões</label>
-          <select id={`${id}-n`} name="n" defaultValue="10">
+          <select id={`${id}-n`} name="n" value={n} onChange={(e) => setN(e.target.value)}>
             {[5, 10, 20, 30, 50].map((n) => <option key={n} value={n}>{n} questões</option>)}
           </select>
         </div>
@@ -190,6 +211,8 @@ export function FormMontarSimulado({ materias, grupos, concursos, catalogo }: { 
         <Enviar desabilitado={semMateria || vazio} />
         <small className="suave">O relatório deste simulado fica separado do panorama de cada concurso.</small>
       </div>
-    </form>
+      </form>
+      <SalvarModelo atual={atual} total={modelos.length} />
+    </div>
   );
 }

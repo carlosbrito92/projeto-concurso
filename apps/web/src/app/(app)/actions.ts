@@ -1,14 +1,16 @@
 "use server";
 import { randomUUID, randomBytes } from "node:crypto";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { politicaQuestoes } from "@/lib/ambiente";
 import { usuarioAtualId } from "@/lib/auth";
 import { repoAtual } from "@/lib/repo/index";
-import { criarSimulado, criarSimuladoPorMateria, finalizarSimulado, MAX_MATERIAS_POR_SIMULADO, registrarResposta, reportarQuestao } from "@/lib/servico";
+import { apagarModeloSimulado, criarSimulado, criarSimuladoPorMateria, finalizarSimulado, MAX_MATERIAS_POR_SIMULADO, registrarResposta, reportarQuestao, salvarModeloSimulado } from "@/lib/servico";
 import { SLUG_MATERIA } from "@/lib/materias";
+import { configDoFormulario } from "@/lib/modelos";
 import { FORMATOS } from "@/lib/simulado-materia";
 import type { FormatoSimulado } from "@/lib/simulado-materia";
-import { ErroDeNegocio } from "@/lib/tipos";
+import { ehErroDeNegocio } from "@/lib/tipos";
 import type { RespostaEntrada, ResultadoGravacao } from "@/lib/tipos";
 
 export interface EstadoForm {
@@ -36,7 +38,7 @@ export async function criarSimuladoAction(_anterior: EstadoForm, dados: FormData
       aleatorio: () => randomBytes(6).toString("hex"),
     });
   } catch (e) {
-    if (e instanceof ErroDeNegocio) return { erro: e.message };
+    if (ehErroDeNegocio(e)) return { erro: e.message };
     console.error("criarSimuladoAction", e);
     return { erro: "Não foi possível montar o simulado agora. Isso costuma ser instabilidade passageira: tente de novo em instantes." };
   }
@@ -69,11 +71,46 @@ export async function criarSimuladoMateriaAction(_anterior: EstadoForm, dados: F
       { agora: () => new Date(), novoId: () => randomUUID(), aleatorio: () => randomBytes(6).toString("hex") },
     );
   } catch (e) {
-    if (e instanceof ErroDeNegocio) return { erro: e.message };
+    if (ehErroDeNegocio(e)) return { erro: e.message };
     console.error("criarSimuladoMateriaAction", e);
     return { erro: "Não foi possível montar o simulado agora. Isso costuma ser instabilidade passageira: tente de novo em instantes." };
   }
   redirect(`/simulado/${id}`);
+}
+
+/** Resposta das ações de modelo: `ok` é a mensagem de sucesso (para a tela anunciar), `erro` o motivo da recusa. */
+export interface EstadoModelo {
+  ok: string | null;
+  erro: string | null;
+}
+
+/** "Salvar como modelo": guarda os filtros atuais com o nome dado. */
+export async function salvarModeloAction(_anterior: EstadoModelo, dados: FormData): Promise<EstadoModelo> {
+  const usuario = await usuarioAtualId();
+  try {
+    const m = await salvarModeloSimulado(repoAtual(), usuario, dados.get("nome"), configDoFormulario(dados));
+    revalidatePath("/painel");
+    return { ok: `Modelo “${m.nome}” salvo.`, erro: null };
+  } catch (e) {
+    if (ehErroDeNegocio(e)) return { ok: null, erro: e.message };
+    console.error("salvarModeloAction", e);
+    return { ok: null, erro: "Não foi possível salvar o modelo agora. Tente de novo em instantes." };
+  }
+}
+
+export async function apagarModeloAction(_anterior: EstadoModelo, dados: FormData): Promise<EstadoModelo> {
+  const usuario = await usuarioAtualId();
+  const id = String(dados.get("id") ?? "");
+  if (!ID_VALIDO.test(id) && !/^modelo-[0-9]{1,6}$/.test(id)) return { ok: null, erro: "Modelo inválido." };
+  try {
+    await apagarModeloSimulado(repoAtual(), usuario, id);
+    revalidatePath("/painel");
+    return { ok: "Modelo apagado.", erro: null };
+  } catch (e) {
+    if (ehErroDeNegocio(e)) return { ok: null, erro: e.message };
+    console.error("apagarModeloAction", e);
+    return { ok: null, erro: "Não foi possível apagar o modelo agora. Tente de novo em instantes." };
+  }
 }
 
 export async function registrarRespostaAction(id: string, r: RespostaEntrada): Promise<ResultadoGravacao> {
@@ -111,7 +148,7 @@ export async function reportarQuestaoAction(simuladoId: string, posicao: number,
     if (r === "limite") return { ok: false, erro: "Você já enviou muitos reportes hoje. Tente de novo amanhã; os que já enviou serão revisados." };
     return { ok: false, erro: "Não encontrei essa questão no seu simulado. Recarregue a página e tente de novo." };
   } catch (e) {
-    if (e instanceof ErroDeNegocio) return { ok: false, erro: e.message };
+    if (ehErroDeNegocio(e)) return { ok: false, erro: e.message };
     console.error("reportarQuestaoAction", e);
     return { ok: false, erro: "Não consegui enviar o reporte agora. Seu simulado não foi afetado: tente de novo em instantes." };
   }

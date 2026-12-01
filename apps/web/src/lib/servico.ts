@@ -1,6 +1,8 @@
 import { corrigir, gerarRelatorio, gerarRelatorioAcumulado, montarSimulado, pesosDoEdital, pontuacaoDoEdital, selecionar } from "@concurso/engine";
 import type { Edital, Letra, PoliticaElegibilidade, Pontuacao, Questao, Relatorio } from "@concurso/engine";
 import { chavesDaMateria } from "./materias.ts";
+import { validarConfigModelo, validarNomeModelo } from "./modelos.ts";
+import type { ModeloSalvo } from "./modelos.ts";
 import { chavePontuacao, comoMateria, editalDasMaterias, FORMATOS, formatoDa, paraSelecao, pontuacaoDoConfig, ROTULO_FORMATO } from "./simulado-materia.ts";
 import type { FormatoSimulado } from "./simulado-materia.ts";
 import { ErroDeNegocio, LIMITE_REGISTRO_RESUMO, LIMITE_REGISTRO_TITULO, LIMITE_REPORTE_TEXTO, MOTIVOS_REPORTE, TIPOS_PUBLICAVEIS } from "./tipos.ts";
@@ -96,6 +98,21 @@ export async function criarSimulado(
 
 /** Quantas matérias cabem num simulado (a tela mostra todas; o limite evita pedido absurdo). */
 export const MAX_MATERIAS_POR_SIMULADO = 12;
+
+/** Salva os filtros atuais como modelo do aluno. Valida nome e filtros; o banco ainda confere dono, limite e nome repetido. */
+export async function salvarModeloSimulado(repo: Repositorio, usuarioId: string, nome: unknown, configBruta: unknown): Promise<ModeloSalvo> {
+  const n = validarNomeModelo(nome);
+  if (!n.ok) throw new ErroDeNegocio(n.erro);
+  const c = validarConfigModelo(configBruta);
+  if (!c.ok) throw new ErroDeNegocio(c.erro);
+  const materias = new Set((await repo.listarMaterias()).map((m) => m.slug));
+  if (c.valor.materias.some((m) => !materias.has(m))) throw new ErroDeNegocio("Matéria não encontrada. Recarregue a página e tente de novo.");
+  return repo.salvarModelo(usuarioId, n.valor, c.valor);
+}
+
+export async function apagarModeloSimulado(repo: Repositorio, usuarioId: string, id: string): Promise<void> {
+  if (!(await repo.apagarModelo(usuarioId, id))) throw new ErroDeNegocio("Esse modelo não existe mais.");
+}
 
 export interface PedidoSimuladoMateria {
   /** Slugs das matérias canônicas (1 a MAX_MATERIAS_POR_SIMULADO). A questão entra se contar em qualquer uma. */

@@ -38,6 +38,7 @@ export interface Database {
       simulado: Tab<{ id: string; usuario_id: string; concurso_slug: string | null; materia_slug: string | null; seed: string; modo: string; status: string; config: Json; criado_em: string; finalizado_em: string | null }, "id" | "materia_slug" | "modo" | "status" | "config" | "criado_em" | "finalizado_em">;
       simulado_gabarito: Tab<{ simulado_id: string; posicao: number; letra_correta: string; snapshot: Json }>;
       simulado_item: Tab<{ simulado_id: string; posicao: number; questao_id: string; peso: number; ordem: number[]; payload: Json; questao_versao: number | null }, "peso" | "questao_versao">;
+      modelo_simulado: Tab<{ id: string; usuario_id: string; nome: string; config: Json; criado_em: string }, "id" | "usuario_id" | "criado_em">;
       usuario_concurso: Tab<{ usuario_id: string; concurso_slug: string; criado_em: string }, "usuario_id" | "criado_em">;
     };
     Views: { [k: string]: never };

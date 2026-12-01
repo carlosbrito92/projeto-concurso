@@ -1,5 +1,6 @@
 import type { Correcao, Edital, ItemCliente, Letra, PoliticaElegibilidade, Questao, Relatorio, Resposta, Sessao, Simulado } from "@concurso/engine";
 import type { LinhaCatalogo } from "./filtro-simulado.ts";
+import type { ConfigModelo, ModeloSalvo } from "./modelos.ts";
 
 export type StatusSimulado = "em_andamento" | "finalizado" | "abandonado";
 
@@ -260,6 +261,12 @@ export interface Repositorio extends RepositorioAdmin {
   carregarPool(slug: string): Promise<Questao[]>;
   /** Questões que a política deixa chegar ao aluno, agregadas por concurso, banca, ano, formato e disciplina (sem texto nem gabarito). */
   catalogoQuestoes(politica: PoliticaElegibilidade): Promise<LinhaCatalogo[]>;
+  /** Modelos de simulado salvos pelo aluno (filtros), do mais antigo ao mais novo. */
+  listarModelos(usuarioId: string): Promise<ModeloSalvo[]>;
+  /** Salva um modelo (config já validada). Lança ErroDeNegocio se o nome já existe ou se passou do limite. */
+  salvarModelo(usuarioId: string, nome: string, config: ConfigModelo): Promise<ModeloSalvo>;
+  /** Apaga um modelo do próprio aluno; false se não existe (ou não é dele). */
+  apagarModelo(usuarioId: string, id: string): Promise<boolean>;
   /** Quantas vezes o aluno viu cada questão; sem slug, em todos os simulados dele (inclusive por matéria). */
   vistasDoUsuario(usuarioId: string, slug?: string): Promise<Record<string, number>>;
   /** concursoSlug null exige meta.materiaSlug (modo "materia", simulado entre concursos). */
@@ -286,4 +293,12 @@ export class ErroDeNegocio extends Error {
     super(mensagem);
     this.name = "ErroDeNegocio";
   }
+}
+
+/**
+ * `instanceof ErroDeNegocio` falha quando o erro nasce em outra cópia do módulo (o Next compila ações e repositório em camadas
+ * separadas no desenvolvimento): a mensagem clara virava "não foi possível agora". Por isso as ações usam esta checagem pelo nome.
+ */
+export function ehErroDeNegocio(e: unknown): e is ErroDeNegocio {
+  return e instanceof Error && e.name === "ErroDeNegocio";
 }

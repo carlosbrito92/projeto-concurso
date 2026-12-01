@@ -607,7 +607,7 @@ class AuditoriaDeReportes(Base):
             with self.subTest(conteudo=conteudo, resposta=resposta), self.como("service_role") as c:
                 with self.assertRaises(E.RaiseException):
                     c.execute("select public.corrigir_questao(%s,%s::jsonb,%s,null,'admin_1')", (rid, json.dumps(conteudo), resposta))
-        self.assertEqual(self.admin.execute("select status, versao_atual from reporte_questao r join questao q on q.id = r.questao_id where r.id = %s", (rid,)).fetchone(), ("aberto", 1))
+        self.assertEqual(self.admin.execute("select r.status, q.versao_atual from reporte_questao r join questao q on q.id = r.questao_id where r.id = %s", (rid,)).fetchone(), ("aberto", 1))
 
     def test_anular_dispensa_o_gabarito(self):
         rid = self._reporte()
@@ -627,6 +627,97 @@ class AuditoriaDeReportes(Base):
     def test_questao_com_historico_nao_pode_ser_apagada(self):
         with self.assertRaises(E.ForeignKeyViolation):  # questao_versao segura a questão: retire com status 'inativa'
             self.admin.execute("delete from questao where id = 'Q000002'")
+
+
+class ModelosDeSimulado(Base):
+    """Filtros salvos pelo aluno ("Meus modelos"): só dele, só o que a tabela permite, no máximo 20."""
+
+    CFG = json.dumps({"materias": ["direito-penal"], "bancas": ["FGV"], "formato": "multipla", "n": 10})
+
+    def setUp(self):
+        self.admin.execute("delete from modelo_simulado")
+
+    tearDown = setUp
+
+    def _criar(self, usuario, nome, cfg=None):
+        with self.como("authenticated", usuario) as c:
+            c.execute("insert into modelo_simulado (nome, config) values (%s, %s::jsonb)", (nome, cfg or self.CFG))
+            return c.execute("select count(*) from modelo_simulado").fetchone()[0]
+
+    def test_anon_nao_acessa(self):
+        for sql in ("select * from public.modelo_simulado", "insert into public.modelo_simulado (usuario_id, nome, config) values ('x','n','{}')"):
+            with self.subTest(sql=sql), self.como("anon") as c:
+                with self.assertRaises(E.InsufficientPrivilege):
+                    c.execute(sql)
+
+    def test_aluno_cria_e_le_o_proprio_com_id_do_jwt(self):
+        with self.como("authenticated", "user_A") as c:
+            c.execute("insert into modelo_simulado (nome, config) values ('Penal FGV', %s::jsonb)", (self.CFG,))
+            self.assertEqual(c.execute("select usuario_id, nome from modelo_simulado").fetchall(), [("user_A", "Penal FGV")])
+
+    def test_aluno_nao_ve_nem_apaga_modelo_de_outro(self):
+        self.admin.execute("insert into modelo_simulado (usuario_id, nome, config) values ('user_B', 'Do B', %s::jsonb)", (self.CFG,))
+        self.negado("authenticated", "user_A", "select * from modelo_simulado")
+        self.negado("authenticated", "user_A", "delete from modelo_simulado where usuario_id = 'user_B'")
+        self.assertEqual(self.admin.execute("select count(*) from modelo_simulado").fetchone()[0], 1)
+
+    def test_aluno_nao_cria_em_nome_de_outro(self):
+        with self.como("authenticated", "user_A") as c:
+            with self.assertRaises(E.InsufficientPrivilege):
+                c.execute("insert into modelo_simulado (usuario_id, nome, config) values ('user_B', 'Forjado', %s::jsonb)", (self.CFG,))
+
+    def test_aluno_apaga_o_proprio(self):
+        self.admin.execute("insert into modelo_simulado (usuario_id, nome, config) values ('user_A', 'Meu', %s::jsonb)", (self.CFG,))
+        with self.como("authenticated", "user_A") as c:
+            self.assertEqual(c.execute("delete from modelo_simulado where nome = 'Meu'").rowcount, 1)
+
+    def test_aluno_nao_edita(self):
+        self.admin.execute("insert into modelo_simulado (usuario_id, nome, config) values ('user_A', 'Meu', %s::jsonb)", (self.CFG,))
+        with self.como("authenticated", "user_A") as c:
+            with self.assertRaises(E.InsufficientPrivilege):
+                c.execute("update modelo_simulado set nome = 'Outro'")
+        with self.como("authenticated", "user_A") as c:
+            with self.assertRaises(E.InsufficientPrivilege):
+                c.execute("update modelo_simulado set usuario_id = 'user_B'")
+
+    def test_nome_unico_por_aluno_sem_diferenciar_caixa_nem_espacos(self):
+        self.admin.execute("insert into modelo_simulado (usuario_id, nome, config) values ('user_A', 'Penal FGV', %s::jsonb)", (self.CFG,))
+        for repetido in ("Penal FGV", "  penal fgv "):
+            with self.subTest(nome=repetido), self.assertRaises(E.UniqueViolation):
+                self.admin.execute("insert into modelo_simulado (usuario_id, nome, config) values ('user_A', %s, %s::jsonb)", (repetido, self.CFG))
+
+    def test_mesmo_nome_em_alunos_diferentes_pode(self):
+        self.admin.execute("insert into modelo_simulado (usuario_id, nome, config) values ('user_A', 'Rápido', %s::jsonb)", (self.CFG,))
+        self.assertEqual(self._criar("user_B", "Rápido"), 1)
+
+    def test_nome_vazio_ou_longo_demais(self):
+        for nome in ("", "   ", "x" * 61):
+            with self.subTest(nome=nome[:5]), self.como("authenticated", "user_A") as c:
+                with self.assertRaises(E.CheckViolation):
+                    c.execute("insert into modelo_simulado (nome, config) values (%s, %s::jsonb)", (nome, self.CFG))
+
+    def test_config_so_com_chaves_permitidas_e_dentro_do_tamanho(self):
+        ruins = [json.dumps({"materias": [], "texto_livre": "olá"}), json.dumps({"usuario_id": "user_B"}), "[]", '"texto"', "1",
+                 json.dumps({"materias": ["m" * 10] * 2000})]
+        for cfg in ruins:
+            with self.subTest(cfg=cfg[:30]), self.como("authenticated", "user_A") as c:
+                with self.assertRaises(E.CheckViolation):
+                    c.execute("insert into modelo_simulado (nome, config) values ('ruim', %s::jsonb)", (cfg,))
+        self._criar("user_A", "Vazio", "{}")  # config vazio é válido (todos os padrões)
+
+    def test_limite_de_20_modelos_por_aluno(self):
+        for i in range(20):
+            self.admin.execute("insert into modelo_simulado (usuario_id, nome, config) values ('user_A', %s, %s::jsonb)", (f"m{i}", self.CFG))
+        with self.como("authenticated", "user_A") as c:
+            with self.assertRaises(E.CheckViolation):
+                c.execute("insert into modelo_simulado (nome, config) values ('um a mais', %s::jsonb)", (self.CFG,))
+        self.assertEqual(self._criar("user_B", "do outro aluno"), 1, "o limite é por aluno")
+
+    def test_apagar_conta_apaga_os_modelos_so_dele(self):
+        self.admin.execute("insert into modelo_simulado (usuario_id, nome, config) values ('user_Z', 'z1', %s::jsonb), ('user_A', 'a1', %s::jsonb)", (self.CFG, self.CFG))
+        with self.como("service_role") as c:
+            c.execute("select public.apagar_dados_usuario('user_Z')")
+            self.assertEqual(c.execute("select usuario_id from modelo_simulado").fetchall(), [("user_A",)])
 
 
 class InvariantesDoConteudo(Base):

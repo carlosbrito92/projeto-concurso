@@ -7,6 +7,8 @@ import type { ConteudoQuestao, CorrecaoPosterior, ReporteAluno, StatusReporte, C
 import { TAMANHO_PAGINA_ADMIN } from "../tipos.ts";
 import { chaveDisciplina, motivoDeExclusao, paraCliente } from "@concurso/engine";
 import { agregarCatalogo } from "../filtro-simulado.ts";
+import { MAX_MODELOS } from "../modelos.ts";
+import type { ConfigModelo, ModeloSalvo } from "../modelos.ts";
 import { formatoDa, nomesDeMaterias } from "../simulado-materia.ts";
 
 interface Reg {
@@ -83,6 +85,8 @@ export interface DadosMemoria {
 /** Repositório em memória: demonstração local e testes. Mesmo contrato do Supabase, incluindo isolamento por usuário. */
 export function criarRepoMemoria(dados: DadosMemoria, agora: () => Date = () => new Date()): Repositorio {
   const simulados = new Map<string, Reg>();
+  const modelos = new Map<string, ModeloSalvo[]>();
+  let seqModelo = 0;
   const dono = (usuarioId: string, id: string): Reg | null => {
     const r = simulados.get(id);
     return r && r.usuarioId === usuarioId ? r : null;
@@ -160,6 +164,24 @@ export function criarRepoMemoria(dados: DadosMemoria, agora: () => Date = () => 
           .map((q) => ({ concurso: c.resumo.slug, banca: q.concurso?.banca ?? c.resumo.banca, ano: q.concurso?.ano ?? c.resumo.ano, formato: formatoDa(q), chave: chaveDisciplina(q) })),
       );
       return agregarCatalogo(linhas);
+    },
+    async listarModelos(usuarioId) {
+      return structuredClone(modelos.get(usuarioId) ?? []);
+    },
+    async salvarModelo(usuarioId, nome, config: ConfigModelo) {
+      const meus = modelos.get(usuarioId) ?? [];
+      const chave = nome.trim().toLowerCase();
+      if (meus.some((m) => m.nome.trim().toLowerCase() === chave)) throw new ErroDeNegocio("Você já tem um modelo com esse nome.");
+      if (meus.length >= MAX_MODELOS) throw new ErroDeNegocio(`Você já tem ${MAX_MODELOS} modelos. Apague um para salvar outro.`);
+      const novo: ModeloSalvo = { id: `modelo-${++seqModelo}`, nome, config: structuredClone(config), criadoEm: new Date().toISOString() };
+      modelos.set(usuarioId, [...meus, novo]);
+      return structuredClone(novo);
+    },
+    async apagarModelo(usuarioId, id) {
+      const meus = modelos.get(usuarioId) ?? [];
+      if (!meus.some((m) => m.id === id)) return false;
+      modelos.set(usuarioId, meus.filter((m) => m.id !== id));
+      return true;
     },
     async vistasDoUsuario(usuarioId, slug) {
       const v: Record<string, number> = {};

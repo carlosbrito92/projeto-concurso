@@ -32,9 +32,10 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
     );
   }
   const atual = concursos.find((x) => x.slug === c) ?? concursos[0]!;
-  const [edital, materias, todasMaterias, simulados, recentes, pan, catalogo] = await Promise.all([
+  const [edital, materias, todasMaterias, simulados, recentes, pan, catalogo, modelos] = await Promise.all([
     repo.obterEdital(atual.slug), repo.materiasDoConcurso(atual.slug), repo.listarMaterias(), repo.listarSimulados(usuario, atual.slug), repo.listarSimulados(usuario), panorama(repo, usuario, atual.slug),
     catalogoCacheado(repo, politicaQuestoes()),
+    repo.listarModelos(usuario),
   ]);
   // Simulados por matéria (sem concurso), entre os mais recentes do aluno.
   const porMateria = recentes.filter((s) => s.concursoSlug === null);
@@ -137,6 +138,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
             grupos={grupos}
             concursos={concursos.map((x) => ({ slug: x.slug, rotulo: `${x.orgao} (${x.uf}), ${x.banca} ${x.ano}`, banca: x.banca, ano: x.ano }))}
             catalogo={catalogo}
+            modelos={modelos}
           />
           {porMateria.length > 0 && (
             <div style={{ overflowX: "auto" }}>
