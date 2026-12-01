@@ -3,6 +3,8 @@ import { createClient } from "@supabase/supabase-js";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { letraCorreta, motivoDeExclusao, paraCliente } from "@concurso/engine";
 import { agregarCatalogo } from "../filtro-simulado.ts";
+import { configParaBanco, MAX_MODELOS, validarConfigModelo } from "../modelos.ts";
+import type { ConfigModelo, ModeloSalvo } from "../modelos.ts";
 import { formatoDa, nomesDeMaterias } from "../simulado-materia.ts";
 import type { Edital, ItemCliente, ItemSimulado, Letra, Questao, Relatorio, Resposta, Sessao, Simulado } from "@concurso/engine";
 import { exigir } from "../ambiente.ts";
@@ -204,6 +206,30 @@ export function criarRepoSupabase(getToken: () => Promise<string | null>): Repos
         });
       }
       return agregarCatalogo(linhas);
+    },
+
+    async listarModelos(_usuarioId) {
+      const cli = u(); // RLS: só os modelos do próprio aluno
+      const linhas = ok(await cli.from("modelo_simulado").select("id,nome,config,criado_em").order("criado_em", { ascending: true }).limit(MAX_MODELOS), "modelos") ?? [];
+      return linhas.flatMap<ModeloSalvo>((l) => {
+        const v = validarConfigModelo(l.config); // linha estranha (editada fora do app) some da lista em vez de quebrar a tela
+        return v.ok ? [{ id: l.id, nome: l.nome, config: v.valor, criadoEm: l.criado_em }] : [];
+      });
+    },
+    async salvarModelo(_usuarioId, nome, config: ConfigModelo) {
+      const cli = u(); // o banco põe o usuario_id do JWT e a RLS recusa qualquer outro
+      const r = await cli.from("modelo_simulado").insert({ nome, config: configParaBanco(config) as Json }).select("id,nome,config,criado_em").single();
+      if (r.error) {
+        if (r.error.code === "23505") throw new ErroDeNegocio("Você já tem um modelo com esse nome.");
+        if (r.error.code === "23514" && /limite/i.test(r.error.message)) throw new ErroDeNegocio(`Você já tem ${MAX_MODELOS} modelos. Apague um para salvar outro.`);
+        throw new Error(`Supabase (salvar modelo): ${r.error.message}`);
+      }
+      return { id: r.data.id, nome: r.data.nome, config, criadoEm: r.data.criado_em };
+    },
+    async apagarModelo(_usuarioId, id) {
+      const cli = u();
+      const apagados = ok(await cli.from("modelo_simulado").delete().eq("id", id).select("id"), "apagar modelo") ?? [];
+      return apagados.length > 0;
     },
 
     async vistasDoUsuario(_usuarioId, slug) {

@@ -46,7 +46,7 @@ const assert = require('node:assert/strict');
 
   // Direito em Certo/Errado: não há (demo): aviso e botão desabilitado
   await secao.getByLabel('Formato').selectOption('certo_errado');
-  const status = await secao.locator('[role=status]').innerText();
+  const status = await secao.locator('[role=status]').filter({ hasText: /\S/ }).innerText();
   console.log('status:', status.replace(/\s+/g, ' ').slice(0, 120));
   assert.match(status, /Nenhuma questão/);
   assert.equal(await secao.getByRole('button', { name: 'Começar este simulado' }).getAttribute('aria-disabled'), 'true');
@@ -58,7 +58,7 @@ const assert = require('node:assert/strict');
   await secao.getByLabel(/^Língua Portuguesa/).check();
   await abrir('Informática');
   await secao.getByLabel(/^Informática/).first().check();
-  const st2 = await secao.locator('[role=status]').innerText();
+  const st2 = await secao.locator('[role=status]').filter({ hasText: /\S/ }).innerText();
   console.log('status 2 matérias:', st2.replace(/\s+/g, ' ').slice(0, 100));
   assert.match(st2, /questões disponíveis em 2 matérias/);
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), true, 'sem rolagem horizontal');
