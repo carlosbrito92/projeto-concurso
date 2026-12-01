@@ -29,6 +29,7 @@ RE_NUM_INLINE = re.compile(r"^(\d{1,2})\.\s+(.*)$")
 RE_TEXTO_COMPART = [
     re.compile(r"^Textos? para as questões (\d+) (?:a|e) (\d+)$"),            # FGV (MA)
     re.compile(r"^TEXTO\s*\d*\s*:.*questões de (\d+) (?:a|e) (\d+)\.?$"),     # FUMARC
+    re.compile(r"^Textos? para responder às questões (?:de )?(\d+) (?:a|e) (\d+)\.?$"),  # IADES
 ]
 RE_QUESTAO = re.compile(r"^QUESTÃO\s+(\d{1,2})$")
 VISUAL = re.compile(r"\b(charge|gráfico|figura|tirinha|cartaz|infográfico|mapa)\b", re.I)
@@ -73,13 +74,13 @@ def casar(linhas, i, seq):
     return all(linhas[i + k][0] != "IMG" and linhas[i + k][2] == seq[k] for k in range(len(seq)))
 
 
-def parse_prova(md: str, titulos, modulos, marcador_fim, inline=False, n_alt=5, estilo=None):
+def parse_prova(md: str, titulos, modulos, marcador_fim, inline=False, n_alt=5, estilo=None, ignorar=()):
     """titulos: [(linhas_do_titulo, chave)] na ordem da prova.
     inline: o número da questão vem no começo do enunciado ("01. Observe...").
     estilo "questao": marcador em linha própria "QUESTÃO 04". n_alt: nº de alternativas (A-D = 4).
     Textos compartilhados ("Texto para as questões 09 a 12") ficam num bloco `apoio` e são
     anexados a cada questão da faixa. Retorna (questoes, ordem_disciplinas, discursiva)."""
-    linhas = list(ler_linhas(md))
+    linhas = [x for x in ler_linhas(md) if x[0] == "IMG" or x[2] not in ignorar]  # ignorar: linhas de ruído (ex.: "Área livre")
     qs, atual, disc, apoio = [], None, None, None
     ordem_disc, i, esperado, discursiva = [], 0, 1, []
 
@@ -194,12 +195,18 @@ def parse_gabarito_espaco(pdf_path: Path, pagina: int, total: int, n_alt: int):
     return d, None
 
 
-def parse_gabarito(pdf_path: Path, cabecalho: str, total: int):
-    """Lê o bloco que começa na linha `cabecalho`: pares de linhas (números / letras)."""
+def parse_gabarito(pdf_path: Path, cabecalho: str, total: int, apos: str | None = None):
+    """Lê o bloco que começa na linha `cabecalho`: pares de linhas (números / letras).
+    `apos`: o cabeçalho se repete (ex.: "Prova Tipo A" sob cada atividade); vale a 1ª ocorrência depois da linha `apos`."""
     with pdfplumber.open(pdf_path) as pdf:
         linhas = [l for p in pdf.pages for l in (p.extract_text() or "").splitlines()]
     alvo = norm_espaco(cabecalho)
     idx = [k for k, l in enumerate(linhas) if norm_espaco(l) == alvo]
+    if apos is not None:
+        ref = [k for k, l in enumerate(linhas) if norm_espaco(l) == norm_espaco(apos)]
+        if len(ref) != 1:
+            return None, f"seção '{apos}' encontrada {len(ref)} vez(es) no gabarito"
+        idx = [k for k in idx if k > ref[0]][:1]
     if len(idx) != 1:
         return None, f"cabeçalho '{cabecalho}' encontrado {len(idx)} vez(es) no gabarito"
     nums, letras, k = [], [], idx[0] + 1
@@ -242,7 +249,8 @@ def main() -> int:
     titulos = [(d["titulo"], k) for k, d in enumerate(discs)]
     qs, ordem, discursiva = parse_prova(md, titulos, meta.get("modulos", []), meta.get("marcadorFim"),
                                         inline=meta.get("numeracao") == "inline",
-                                        n_alt=meta.get("alternativas", 5), estilo=meta.get("numeracao"))
+                                        n_alt=meta.get("alternativas", 5), estilo=meta.get("numeracao"),
+                                        ignorar=set(meta.get("ignorarLinhas", [])))
     if not meta.get("fimEhDiscursiva", True):  # marcador de fim é só contracapa/folha de respostas
         discursiva = []
     total = meta["totalQuestoes"]
@@ -285,7 +293,7 @@ def main() -> int:
     elif gcfg.get("formato") == "pares_espaco":
         g, err = parse_gabarito_espaco(gpdf, gcfg.get("pagina", 1), total, n_alt)
     else:
-        g, err = parse_gabarito(gpdf, gcfg["cabecalho"], total)
+        g, err = parse_gabarito(gpdf, gcfg["cabecalho"], total, gcfg.get("apos"))
     definitivo = gcfg.get("situacao", "definitivo") == "definitivo"
     if err:
         erros.append(err)
@@ -371,6 +379,8 @@ def main() -> int:
             "status": "rascunho",
             "pendencias": pend,
         }
+        if d.get("pesoQuestao"):
+            reg["peso"] = d["pesoQuestao"]  # pontos da questão (ex.: Conhecimentos Específicos valem 2 na ANPD)
         if not anulada and letra:
             reg["correta"] = "ABCDE".index(letra)
         imgs = list(q["imagens"]) + (q["apoio"]["imagens"] if q["apoio"] else [])

@@ -1,0 +1,142 @@
+{
+  "schemaVersion": "1.0",
+  "banca": "IADES",
+  "amostra": {
+    "provas": [
+      {
+        "slug": "anpd-iades-2025-gerencial-tipo-a",
+        "orgao": "ANPD",
+        "ano": 2025,
+        "cargo": "Atividade Técnica de Complexidade Gerencial – NS (cód. 100; perfil 105)",
+        "questoes": 50,
+        "alternativas": 5,
+        "gabarito": "preliminar"
+      }
+    ],
+    "totalQuestoes": 50,
+    "confianca": "baixa",
+    "aviso": "Amostra de 1 prova(s), todas de cargos policiais; use as medidas como tendência, não como regra. Gabaritos preliminares/não confirmados podem ter mudado após recursos."
+  },
+  "medidas": {
+    "questoes": {
+      "total": 50,
+      "anuladas": 0,
+      "taxaAnuladas": 0.0,
+      "alternativasPorQuestao": {
+        "5": 50
+      }
+    },
+    "gabarito": {
+      "baseadoEm": 50,
+      "distribuicao": {
+        "A": 10,
+        "B": 10,
+        "C": 10,
+        "D": 10,
+        "E": 10
+      },
+      "proporcao": {
+        "A": 0.2,
+        "B": 0.2,
+        "C": 0.2,
+        "D": 0.2,
+        "E": 0.2
+      },
+      "porProva": {
+        "anpd-iades-2025-gerencial-tipo-a": {
+          "A": 10,
+          "B": 10,
+          "C": 10,
+          "D": 10,
+          "E": 10
+        }
+      },
+      "acaso": 0.2
+    },
+    "enunciado": {
+      "caracteres": {
+        "n": 50,
+        "media": 274.1,
+        "mediana": 234.5,
+        "p10": 109.6,
+        "p90": 476.7,
+        "min": 29,
+        "max": 982
+      },
+      "palavras": {
+        "n": 50,
+        "media": 41.0,
+        "mediana": 33.0,
+        "p10": 15.8,
+        "p90": 69.5,
+        "min": 5,
+        "max": 150
+      },
+      "comTextoCompartilhado": 0.14,
+      "nota": "textoApoio só é separado quando o caderno declara texto compartilhado; nas demais questões o texto está dentro do enunciado"
+    },
+    "alternativas": {
+      "caracteres": {
+        "n": 250,
+        "media": 143.4,
+        "mediana": 140.5,
+        "p10": 62.4,
+        "p90": 222.0,
+        "min": 3,
+        "max": 309
+      },
+      "mediaPorQuestao": {
+        "n": 50,
+        "media": 143.4,
+        "mediana": 146.0,
+        "p10": 67.9,
+        "p90": 214.4,
+        "min": 4.8,
+        "max": 261.6
+      },
+      "corretaEhMaisLonga": {
+        "proporcao": 0.58,
+        "empateNoMaior": 0.06,
+        "baseadoEm": 50,
+        "acaso": 0.2
+      },
+      "comAlternativaEmImagem": 0.0
+    },
+    "comando": {
+      "pedeIncorretaOuExceto": 0.0,
+      "assertivasNumeradas": 0.0,
+      "alternativasDeCombinacao": 0.0,
+      "relacioneOuSequencia": 0.0,
+      "terminaEmPergunta": 0.0,
+      "terminaEmDoisPontos": 0.0,
+      "terminaEmPonto": 0.76,
+      "terminaSemPontuacaoCompletarFrase": 0.22,
+      "citaNormaOuArtigo": 0.38,
+      "alternativaTodasOuNenhuma": 0.0,
+      "dependeDeImagem": 0.1
+    },
+    "disciplinas": {
+      "questoesPorDisciplina": {
+        "Língua Portuguesa e Redação Oficial": 8,
+        "Legislação Administrativa": 8,
+        "Cidadania": 4,
+        "Conhecimentos Específicos (Complexidade Gerencial)": 30
+      },
+      "porProva": {
+        "anpd-iades-2025-gerencial-tipo-a": {
+          "Língua Portuguesa e Redação Oficial": 8,
+          "Legislação Administrativa": 8,
+          "Cidadania": 4,
+          "Conhecimentos Específicos (Complexidade Gerencial)": 30
+        }
+      },
+      "tamanhoMedioEnunciado": {
+        "Língua Portuguesa e Redação Oficial": 178.6,
+        "Legislação Administrativa": 145.5,
+        "Cidadania": 316.5,
+        "Conhecimentos Específicos (Complexidade Gerencial)": 328.3
+      }
+    }
+  },
+  "origem": "calculado por pipeline/perfil_banca.py a partir de conteudo/provas/*/02-json/questoes.json; nenhum trecho de questão é copiado"
+}

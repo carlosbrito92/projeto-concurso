@@ -23,7 +23,8 @@ IMAGEM_MIN = 20  # ignora imagens menores que isso (filetes, ícones, máscaras)
 def calha(pg):
     """Posição x da calha (espaço vazio vertical) entre as colunas, ou None se não houver.
     Procura o maior vão sem palavras entre 30% e 70% da largura; exige texto dos dois lados."""
-    ws = [w for w in pg.extract_words() if TOPO < w["top"] < RODAPE]
+    # a faixa do título ("PROVA OBJETIVA" espaçado na largura toda) não entra na busca da calha, mesmo com --topo baixo
+    ws = [w for w in pg.extract_words() if max(TOPO, 50) < w["top"] < RODAPE]
     if not ws:
         return None
     ocupado = [False] * (int(pg.width) + 2)
@@ -69,6 +70,8 @@ def converter(pdf_path: str, inicio: str = "MÓDULO I") -> tuple[str, dict]:
         info["decorativas"] = sorted(decorativas)
         comecou = False
         for n, pg in enumerate(pdf.pages, 1):
+            # marca-d'água diagonal feita de texto (ex.: "PROVA APLICADA" em letras de ~85 pt): descarta caracteres gigantes ou girados
+            pg = pg.filter(lambda o: o.get("object_type") != "char" or (o.get("upright", True) and o.get("size", 10) < 30))
             if not comecou:
                 txt = pg.extract_text() or ""
                 if inicio not in txt:
