@@ -211,7 +211,14 @@ export function criarRepoSupabase(getToken: () => Promise<string | null>): Repos
       for (const i of itens) total.set(i.simulado_id, (total.get(i.simulado_id) ?? 0) + 1);
       const rels = ok(await cli.from("relatorio_simulado").select("simulado_id,conteudo").in("simulado_id", ids), "relatórios") ?? [];
       const acertos = new Map(rels.map((r) => [r.simulado_id, ((r.conteudo as { resumo?: { acertos?: number } }).resumo?.acertos ?? null) as number | null]));
-      return sims.map((s) => ({ id: s.id, concursoSlug: s.concurso_slug, materiaSlug: s.materia_slug, status: s.status as StatusSimulado, modo: s.modo, criadoEm: s.criado_em, finalizadoEm: s.finalizado_em, total: total.get(s.id) ?? 0, acertos: acertos.get(s.id) ?? null }));
+      // Respondidas dos simulados em andamento (para o cartão "Continuar de onde parou").
+      const abertos = sims.filter((s) => s.status === "em_andamento").map((s) => s.id);
+      const respondidas = new Map<string, number>();
+      if (abertos.length > 0) {
+        const rs = ok(await cli.from("resposta").select("simulado_id,letra").in("simulado_id", abertos).limit(10000), "respondidas") ?? [];
+        for (const r of rs) if (r.letra !== null) respondidas.set(r.simulado_id, (respondidas.get(r.simulado_id) ?? 0) + 1);
+      }
+      return sims.map((s) => ({ id: s.id, concursoSlug: s.concurso_slug, materiaSlug: s.materia_slug, status: s.status as StatusSimulado, modo: s.modo, criadoEm: s.criado_em, finalizadoEm: s.finalizado_em, total: total.get(s.id) ?? 0, acertos: acertos.get(s.id) ?? null, ...(s.status === "em_andamento" ? { respondidas: respondidas.get(s.id) ?? 0 } : {}) }));
     },
 
     async obterSimuladoParaProva(_usuarioId, id): Promise<SimuladoParaProva | null> {

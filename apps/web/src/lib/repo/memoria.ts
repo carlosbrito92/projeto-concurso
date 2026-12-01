@@ -175,6 +175,7 @@ export function criarRepoMemoria(dados: DadosMemoria, agora: () => Date = () => 
         .map<SimuladoResumo>(([id, r]) => ({
           id, concursoSlug: r.concursoSlug, materiaSlug: r.materiaSlug, status: r.status, modo: r.modo, criadoEm: r.criadoEm, finalizadoEm: r.finalizadoEm,
           total: r.simulado.itens.length, acertos: r.relatorio ? r.relatorio.resumo.acertos : null,
+          respondidas: [...r.respostas.values()].filter((x) => x.letra !== null).length,
         }))
         .sort((a, b) => (a.criadoEm < b.criadoEm ? 1 : -1));
     },

@@ -44,6 +44,8 @@ export interface SimuladoResumo {
   finalizadoEm: string | null;
   total: number;
   acertos: number | null;
+  /** Questões com resposta marcada (só preenchido para simulado em andamento). */
+  respondidas?: number;
 }
 
 export interface RespostaSalva {

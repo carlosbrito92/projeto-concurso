@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import { useRouter } from "next/navigation";
 import type { Letra } from "@concurso/engine";
 import { finalizarAction, registrarRespostaAction } from "@/app/(app)/actions";
+import { Relogio } from "@/lib/relogio";
 import type { SimuladoParaTela } from "@/lib/tipos";
 import { Aviso } from "./Aviso";
 import { Barra } from "./Barra";
@@ -28,7 +29,9 @@ export function Prova({ simulado, erroAoFinalizar }: { simulado: SimuladoParaTel
 
   // tempo por questão (ms), acumulado enquanto a questão está aberta
   const acumulado = useRef<Record<number, number>>(Object.fromEntries(Object.entries(simulado.respostas).map(([p, r]) => [Number(p), r.tempoMs ?? 0])));
-  const inicio = useRef<number>(typeof performance !== "undefined" ? performance.now() : 0);
+  // Relógio da questão aberta, com pausa (aba em segundo plano ou "Pausar e sair"): o tempo parado não conta.
+  const relogio = useRef<Relogio>(new Relogio());
+  const [saindo, iniciarSaida] = useTransition();
   const naoSalvas = useRef<Set<number>>(new Set());
   const estadoRef = useRef(respostas);
   estadoRef.current = respostas;
@@ -41,7 +44,7 @@ export function Prova({ simulado, erroAoFinalizar }: { simulado: SimuladoParaTel
 
   const tempoDe = useCallback((pos: number, corrente: boolean) => {
     const base = acumulado.current[pos] ?? 0;
-    return Math.round(base + (corrente ? performance.now() - inicio.current : 0));
+    return Math.round(base + (corrente ? relogio.current.decorrido() : 0));
   }, []);
 
   const salvar = useCallback(
@@ -71,7 +74,7 @@ export function Prova({ simulado, erroAoFinalizar }: { simulado: SimuladoParaTel
 
   const fecharQuestao = useCallback(() => {
     acumulado.current[posicao] = tempoDe(posicao, true);
-    inicio.current = performance.now();
+    relogio.current.zerar();
   }, [posicao, tempoDe]);
 
   const irPara = useCallback(
@@ -82,7 +85,6 @@ export function Prova({ simulado, erroAoFinalizar }: { simulado: SimuladoParaTel
       if (e && e.letra) void salvar(posicao, e, acumulado.current[posicao] ?? 0); // persiste o tempo gasto
       void reenviarPendentes();
       setIdx(novo);
-      inicio.current = performance.now();
     },
     [total, idx, fecharQuestao, posicao, salvar, reenviarPendentes],
   );
@@ -114,6 +116,42 @@ export function Prova({ simulado, erroAoFinalizar }: { simulado: SimuladoParaTel
     },
     [posicao, respostas, salvar, tempoDe],
   );
+
+  // Aba em segundo plano (trocou de app, bloqueou a tela): para o relógio, guarda o que já fez e retoma ao voltar.
+  useEffect(() => {
+    const aoMudar = () => {
+      if (document.hidden) {
+        acumulado.current[posicao] = tempoDe(posicao, true);
+        relogio.current.zerar();
+        relogio.current.pausar();
+        const e = estadoRef.current[posicao];
+        if (e && e.letra) void salvar(posicao, e, acumulado.current[posicao] ?? 0);
+        void reenviarPendentes();
+      } else {
+        relogio.current.retomar();
+      }
+    };
+    document.addEventListener("visibilitychange", aoMudar);
+    return () => document.removeEventListener("visibilitychange", aoMudar);
+  }, [posicao, tempoDe, salvar, reenviarPendentes]);
+
+  const destinoPainel = simulado.concursoSlug ? `/painel?c=${encodeURIComponent(simulado.concursoSlug)}` : "/painel";
+  /** Salva a questão atual e o tempo, confere se nada ficou pendente e volta ao painel (onde o simulado aparece em "Continuar"). */
+  const pausarESair = () => {
+    fecharQuestao();
+    relogio.current.pausar();
+    iniciarSaida(async () => {
+      const e = estadoRef.current[posicao];
+      if (e && e.letra) await salvar(posicao, e, acumulado.current[posicao] ?? 0);
+      await reenviarPendentes();
+      if (naoSalvas.current.size > 0) {
+        relogio.current.retomar();
+        setAviso("Ainda há respostas que não foram enviadas. Verifique a conexão e tente pausar de novo, ou continue a prova.");
+        return;
+      }
+      router.push(destinoPainel);
+    });
+  };
 
   // atalhos: A-E marca; setas navegam
   useEffect(() => {
@@ -158,6 +196,9 @@ export function Prova({ simulado, erroAoFinalizar }: { simulado: SimuladoParaTel
     <div className="pilha">
       <div className="linha entre">
         <h1 style={{ fontSize: "var(--t-xl)" }}>Questão {posicao} de {total}</h1>
+        <button type="button" className="btn btn-fantasma" onClick={pausarESair} disabled={saindo || finalizando} aria-disabled={saindo || finalizando} data-carregando={saindo}>
+          {saindo ? (<><Spinner /> Salvando...</>) : "Pausar e sair"}
+        </button>
         <div role="status" aria-live="polite">
           <Barra fracao={respondidas / total} rotulo="Questões respondidas" largura={16} /> <span>{respondidas}/{total} respondidas</span>
         </div>
@@ -166,6 +207,8 @@ export function Prova({ simulado, erroAoFinalizar }: { simulado: SimuladoParaTel
       {comDesconto && (
         <Aviso aviso={{ nivel: "info", texto: `Neste concurso cada erro desconta ${Math.abs(simulado.pontuacao.erro)} ponto(s) e o item em branco não pontua nem desconta. Se não souber, deixe em branco.` }} />
       )}
+
+      <small className="suave">Pausar salva suas respostas e o tempo; continue depois pelo painel. O relógio também para quando você sai da aba.</small>
 
       <div className="prova-layout">
         <article className="pilha" aria-labelledby="enunciado-q" key={item.questaoId}>
