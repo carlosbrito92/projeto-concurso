@@ -11,7 +11,7 @@ import type { Repositorio } from "../src/lib/tipos.ts";
 
 let n = 0;
 const ctx = () => ({ agora: () => new Date(Date.UTC(2026, 0, 2, 12, 0, n++)), novoId: () => `sim-x-${n++}`, aleatorio: () => String(n++) });
-const pedido = (extra: Partial<PedidoSimuladoMateria> = {}): PedidoSimuladoMateria => ({ materia: "direito-penal", n: 10, formato: "multipla", ...extra });
+const pedido = (extra: Partial<PedidoSimuladoMateria> = {}): PedidoSimuladoMateria => ({ materias: ["direito-penal"], n: 10, formato: "multipla", ...extra });
 
 /** Concurso de origem de cada questão do simulado (o prefixo do item do edital no snapshot). */
 async function origens(repo: Repositorio, usuario: string, id: string): Promise<string[]> {
@@ -53,8 +53,8 @@ test("filtros: concursos, banca e ano", async () => {
 
 test("formato: Certo/Errado usa a regra de nota com desconto; múltipla escolha não mistura com C/E", async () => {
   const repo = criarRepoDemo();
-  await assert.rejects(criarSimuladoPorMateria(repo, "u1", pedido({ materia: "contabilidade-publica" }), POLITICA_PADRAO, ctx()), /múltipla escolha com esses filtros/);
-  const id = await criarSimuladoPorMateria(repo, "u1", pedido({ materia: "contabilidade-publica", formato: "certo_errado" }), POLITICA_PADRAO, ctx());
+  await assert.rejects(criarSimuladoPorMateria(repo, "u1", pedido({ materias: ["contabilidade-publica"] }), POLITICA_PADRAO, ctx()), /múltipla escolha com esses filtros/);
+  const id = await criarSimuladoPorMateria(repo, "u1", pedido({ materias: ["contabilidade-publica"], formato: "certo_errado" }), POLITICA_PADRAO, ctx());
   const tela = await simuladoParaProva(repo, "u1", id);
   assert.equal(tela?.pontuacao.erro, -1);
   assert.ok(tela?.itens.every((i) => i.alternativas.length === 2));
@@ -64,7 +64,7 @@ test("formato: Certo/Errado usa a regra de nota com desconto; múltipla escolha 
 
 test("finaliza: relatório com uma linha da matéria, assuntos separados por concurso e nota pela regra gravada", async () => {
   const repo = criarRepoDemo();
-  const id = await criarSimuladoPorMateria(repo, "u1", pedido({ materia: "contabilidade-publica", formato: "certo_errado" }), POLITICA_PADRAO, ctx());
+  const id = await criarSimuladoPorMateria(repo, "u1", pedido({ materias: ["contabilidade-publica"], formato: "certo_errado" }), POLITICA_PADRAO, ctx());
   const comp = await repo.carregarSimuladoCompleto("u1", id);
   assert.ok(comp);
   for (const [i, item] of comp.simulado.itens.entries()) {
@@ -95,7 +95,7 @@ test("reporte numa questão do simulado por matéria fica ligado à questão e a
 
 test("matéria inexistente, formato e quantidade inválidos são recusados", async () => {
   const repo = criarRepoDemo();
-  await assert.rejects(criarSimuladoPorMateria(repo, "u1", pedido({ materia: "nao-existe" }), POLITICA_PADRAO, ctx()), /Matéria não encontrada/);
+  await assert.rejects(criarSimuladoPorMateria(repo, "u1", pedido({ materias: ["nao-existe"] }), POLITICA_PADRAO, ctx()), /Matéria não encontrada/);
   await assert.rejects(criarSimuladoPorMateria(repo, "u1", pedido({ n: 7 }), POLITICA_PADRAO, ctx()), ErroDeNegocio);
   await assert.rejects(criarSimuladoPorMateria(repo, "u1", pedido({ formato: "xx" as never }), POLITICA_PADRAO, ctx()), /formato/);
 });

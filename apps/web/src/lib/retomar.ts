@@ -4,6 +4,7 @@ export interface Retomada {
   id: string;
   concursoSlug: string | null;
   materiaSlug: string | null;
+  materiasNomes: string[];
   respondidas: number;
   total: number;
   restantes: number;
@@ -18,6 +19,6 @@ export function simuladosParaRetomar(resumos: readonly SimuladoResumo[], limite 
     .slice(0, limite)
     .map((s) => {
       const respondidas = Math.min(s.respondidas ?? 0, s.total);
-      return { id: s.id, concursoSlug: s.concursoSlug, materiaSlug: s.materiaSlug, respondidas, total: s.total, restantes: s.total - respondidas, criadoEm: s.criadoEm };
+      return { id: s.id, concursoSlug: s.concursoSlug, materiaSlug: s.materiaSlug, materiasNomes: s.materiasNomes ?? [], respondidas, total: s.total, restantes: s.total - respondidas, criadoEm: s.criadoEm };
     });
 }

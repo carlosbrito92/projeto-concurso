@@ -48,17 +48,35 @@ export function comoMateria(q: Questao, materia: { slug: string; nome: string })
  * prova própria, então o relatório não fala em "% da prova".
  */
 export function editalDaMateria(materia: MateriaGeral, editais: ReadonlyArray<Edital>, n: number): Edital {
-  const itens = editais.flatMap((e) => {
-    const ids = new Set(materia.concursos[e.concurso.slug] ?? []);
-    return e.disciplinas
-      .filter((d) => ids.has(d.id))
-      .flatMap((d) => d.itens.map((i) => ({ ...i, id: prefixo(e.concurso.slug, i.id), pai: i.pai ? prefixo(e.concurso.slug, i.pai) : null })));
+  return editalDasMaterias([materia], editais, n);
+}
+
+/** Igual a `editalDaMateria` para um simulado com várias matérias: uma disciplina (uma linha do relatório) por matéria. */
+export function editalDasMaterias(materias: ReadonlyArray<MateriaGeral>, editais: ReadonlyArray<Edital>, n: number): Edital {
+  const disciplinas = materias.map((materia) => {
+    const itens = editais.flatMap((e) => {
+      const ids = new Set(materia.concursos[e.concurso.slug] ?? []);
+      return e.disciplinas
+        .filter((d) => ids.has(d.id))
+        .flatMap((d) => d.itens.map((i) => ({ ...i, id: prefixo(e.concurso.slug, i.id), pai: i.pai ? prefixo(e.concurso.slug, i.pai) : null })));
+    });
+    return { id: materia.slug, nome: materia.nome, questoes: null, peso: null, itens };
   });
   return {
-    concurso: { slug: `materia:${materia.slug}`, banca: "várias", ano: Math.max(0, ...editais.map((e) => e.concurso.ano)), cargo: materia.nome },
+    concurso: { slug: `materia:${materias.map((m) => m.slug).join("+")}`, banca: "várias", ano: Math.max(0, ...editais.map((e) => e.concurso.ano)), cargo: materias.map((m) => m.nome).join(", ") },
     prova: { totalQuestoes: n },
-    disciplinas: [{ id: materia.slug, nome: materia.nome, questoes: null, peso: null, itens }],
+    disciplinas,
   };
+}
+
+/** Nomes das matérias de um simulado por matéria: config.materias (novo) ou config.materiaNome (simulados de uma matéria). */
+export function nomesDeMaterias(config: Record<string, unknown>): string[] {
+  const lista = config["materias"];
+  if (Array.isArray(lista)) {
+    const nomes = lista.map((m) => (m as { nome?: unknown })?.nome).filter((n): n is string => typeof n === "string");
+    if (nomes.length > 0) return nomes;
+  }
+  return typeof config["materiaNome"] === "string" ? [config["materiaNome"] as string] : [];
 }
 
 /** Pontuação gravada no config do simulado (a mesma para todas as questões dele). */

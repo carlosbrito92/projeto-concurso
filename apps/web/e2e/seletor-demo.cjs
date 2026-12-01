@@ -26,50 +26,50 @@ const confere = (ok, msg) => { console.log((ok ? 'ok   ' : 'FALHA') + ' ' + msg)
       confere(r.violations.length === 0, `${esquema} axe ${nome}: ${r.violations.length} violações`);
       for (const v of r.violations) console.log(`     [${v.impact}] ${v.id}: ${v.help} (${v.nodes.length}) ${v.nodes[0].target.join(' ').slice(0, 80)} | ${(v.nodes[0].failureSummary || '').replace(/\s+/g, ' ').slice(0, 140)}`);
     };
-    const status = async () => (await p.locator('.catalogo [role=status]').innerText()).trim();
+    const status = async () => (await p.locator('section[aria-labelledby="sec-concurso"] .catalogo [role=status]').innerText()).trim();
 
     // sem escolha prévia: o catálogo abre
     await p.goto(U + '/painel', { waitUntil: 'networkidle' });
-    confere(await p.locator('details.catalogo').evaluate(e => e.open), `${esquema} sem escolha prévia o catálogo já vem aberto`);
-    const titulos = (await p.locator('.catalogo h3').allInnerTexts()).map(t => t.replace(/\s*\(\d+\)\s*$/, '').trim());
+    confere(await p.locator('section[aria-labelledby="sec-concurso"] details.catalogo').evaluate(e => e.open), `${esquema} sem escolha prévia o catálogo já vem aberto`);
+    const titulos = (await p.locator('section[aria-labelledby="sec-concurso"] .catalogo h3').allInnerTexts()).map(t => t.replace(/\s*\(\d+\)\s*$/, '').trim());
     confere(JSON.stringify(titulos) === JSON.stringify(['Segurança pública', 'Tribunais e Justiça', 'Fiscal e tributária', 'Administração pública', 'Tecnologia da informação', 'Conselhos profissionais', 'Saúde']), `${esquema} áreas agrupadas na ordem da taxonomia: ${titulos.join(' | ')}`);
-    confere((await p.locator('.catalogo-item').count()) === 10, `${esquema} 10 concursos listados`);
-    confere(/10 concursos em 7 áreas/.test(await status()), `${esquema} resumo: ${await status()}`);
+    confere((await p.locator('section[aria-labelledby="sec-concurso"] .catalogo-item').count()) === 12, `${esquema} 12 concursos listados`);
+    confere(/12 concursos em 7 áreas/.test(await status()), `${esquema} resumo: ${await status()}`);
     confere((await p.getByRole('search', { name: 'Filtrar concursos' }).count()) === 1, `${esquema} acima de 8 concursos aparecem busca e filtros`);
-    confere(/\(x\)/.test(await p.locator('.catalogo-item[aria-current=page]').innerText()), `${esquema} o selecionado vem marcado (x)`);
+    confere(/\(x\)/.test(await p.locator('section[aria-labelledby="sec-concurso"] .catalogo-item[aria-current=page]').innerText()), `${esquema} o selecionado vem marcado (x)`);
     await axe('painel com catálogo aberto');
     await p.screenshot({ path: `${S}/shots/sel-${esquema}-1-aberto.png`, fullPage: true });
 
     // busca e filtros
     await p.getByLabel('Buscar (órgão, cargo, banca, ano)').fill('policia fgv');
-    confere((await p.locator('.catalogo-item').count()) === 3 && /3 de 10/.test(await status()), `${esquema} busca "policia fgv" (sem acento) acha 3: ${await status()}`);
+    confere((await p.locator('section[aria-labelledby="sec-concurso"] .catalogo-item').count()) === 3 && /3 de 12/.test(await status()), `${esquema} busca "policia fgv" (sem acento) acha 3: ${await status()}`);
     await p.getByLabel('Buscar (órgão, cargo, banca, ano)').fill('');
     await p.getByLabel('Área', { exact: true }).selectOption('justica');
-    confere((await p.locator('.catalogo-item').count()) === 1, `${esquema} filtro de área = Tribunais e Justiça`);
+    confere((await p.locator('section[aria-labelledby="sec-concurso"] .catalogo-item').count()) === 1, `${esquema} filtro de área = Tribunais e Justiça`);
     await p.getByLabel('Área', { exact: true }).selectOption('');
     await p.getByLabel('Banca', { exact: true }).selectOption('FUMARC');
-    confere((await p.locator('.catalogo-item').count()) === 1, `${esquema} filtro de banca = FUMARC`);
+    confere((await p.locator('section[aria-labelledby="sec-concurso"] .catalogo-item').count()) === 1, `${esquema} filtro de banca = FUMARC`);
     await p.getByLabel('UF', { exact: true }).selectOption('SP');
     confere((await p.getByText('Nenhum concurso com esses filtros').count()) === 1, `${esquema} combinação sem resultado mostra estado vazio com ação`);
     await axe('catálogo sem resultado');
     await p.getByRole('button', { name: 'Limpar filtros' }).click();
-    confere((await p.locator('.catalogo-item').count()) === 10, `${esquema} limpar filtros volta aos 10`);
+    confere((await p.locator('section[aria-labelledby="sec-concurso"] .catalogo-item').count()) === 12, `${esquema} limpar filtros volta aos 12`);
 
     await p.getByLabel('UF', { exact: true }).selectOption('PR');
-    confere((await p.locator('.catalogo-item').count()) === 1 && /Analista Contábil/.test(await p.locator('.catalogo-item').first().innerText()), `${esquema} filtro de UF = PR acha o concurso do CRC`);
+    confere((await p.locator('section[aria-labelledby="sec-concurso"] .catalogo-item').count()) === 1 && /Analista Contábil/.test(await p.locator('section[aria-labelledby="sec-concurso"] .catalogo-item').first().innerText()), `${esquema} filtro de UF = PR acha o concurso do CRC`);
     await p.getByLabel('UF', { exact: true }).selectOption('');
     await p.getByLabel('Banca', { exact: true }).selectOption('Quadrix');
-    confere((await p.locator('.catalogo-item').count()) === 1, `${esquema} filtro de banca = Quadrix`);
+    confere((await p.locator('section[aria-labelledby="sec-concurso"] .catalogo-item').count()) === 2, `${esquema} filtro de banca = Quadrix (CRC-PR e CRC-SP)`);
     await p.getByLabel('Banca', { exact: true }).selectOption('');
 
     // trocar para outra área e criar simulado lá
     await p.getByRole('link', { name: /Analista Judiciário \(demonstração\)/ }).click();
     await p.waitForURL(/c=demo-tj-analista/);
     confere((await p.locator('#sec-concurso').innerText()) === 'Analista Judiciário (demonstração)', `${esquema} painel passa para o concurso escolhido`);
-    confere(!(await p.locator('details.catalogo').evaluate(e => e.open)), `${esquema} depois de escolher o catálogo recolhe`);
-    await p.locator('details.catalogo > summary').click();
-    confere(/\(x\)/.test(await p.locator('.catalogo-item[aria-current=page]').innerText()) && /Analista Judiciário/.test(await p.locator('.catalogo-item[aria-current=page]').innerText()), `${esquema} o novo selecionado é o marcado`);
-    await p.locator('details.catalogo > summary').click();
+    confere(!(await p.locator('section[aria-labelledby="sec-concurso"] details.catalogo').evaluate(e => e.open)), `${esquema} depois de escolher o catálogo recolhe`);
+    await p.locator('section[aria-labelledby="sec-concurso"] details.catalogo > summary').click();
+    confere(/\(x\)/.test(await p.locator('section[aria-labelledby="sec-concurso"] .catalogo-item[aria-current=page]').innerText()) && /Analista Judiciário/.test(await p.locator('section[aria-labelledby="sec-concurso"] .catalogo-item[aria-current=page]').innerText()), `${esquema} o novo selecionado é o marcado`);
+    await p.locator('section[aria-labelledby="sec-concurso"] details.catalogo > summary').click();
     await p.selectOption('#n', '5');
     await p.getByRole('button', { name: 'Começar simulado', exact: true }).click();
     await p.waitForURL(/\/simulado\/[^/]+$/);

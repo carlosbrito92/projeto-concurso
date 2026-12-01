@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { politicaQuestoes } from "@/lib/ambiente";
 import { usuarioAtualId } from "@/lib/auth";
 import { repoAtual } from "@/lib/repo/index";
-import { criarSimulado, criarSimuladoPorMateria, finalizarSimulado, registrarResposta, reportarQuestao } from "@/lib/servico";
+import { criarSimulado, criarSimuladoPorMateria, finalizarSimulado, MAX_MATERIAS_POR_SIMULADO, registrarResposta, reportarQuestao } from "@/lib/servico";
 import { SLUG_MATERIA } from "@/lib/materias";
 import { FORMATOS } from "@/lib/simulado-materia";
 import type { FormatoSimulado } from "@/lib/simulado-materia";
@@ -43,20 +43,20 @@ export async function criarSimuladoAction(_anterior: EstadoForm, dados: FormData
   redirect(`/simulado/${id}`);
 }
 
-/** Simulado por matéria entre concursos: matéria, formato, quantidade e filtros (concursos, banca, ano). */
+/** Simulado por matérias (uma ou várias), de vários concursos: matérias, formato, quantidade e filtros (concursos, bancas, ano). */
 export async function criarSimuladoMateriaAction(_anterior: EstadoForm, dados: FormData): Promise<EstadoForm> {
   const usuario = await usuarioAtualId();
-  const materia = String(dados.get("materia") ?? "");
+  const materias = dados.getAll("materias").map(String).filter((s) => s !== "");
   const n = Number(dados.get("n"));
   const formato = String(dados.get("formato") ?? "") as FormatoSimulado;
   const concursos = dados.getAll("concursos").map(String).filter((s) => s !== "");
-  const banca = String(dados.get("banca") ?? "");
+  const bancas = dados.getAll("bancas").map(String).filter((s) => s !== "");
   const anoTexto = String(dados.get("ano") ?? "");
-  if (!materia) return { erro: "Escolha a matéria." };
+  if (materias.length === 0) return { erro: "Marque pelo menos uma matéria." };
   if (dados.get("concursosListados") && concursos.length === 0) return { erro: "Marque pelo menos um concurso." };
-  if (materia.length > 80 || !SLUG_MATERIA.test(materia) || !Number.isInteger(n) || !FORMATOS.includes(formato)) return { erro: "Não entendi o pedido. Recarregue a página e tente de novo." };
+  if (materias.length > MAX_MATERIAS_POR_SIMULADO || materias.some((m) => m.length > 80 || !SLUG_MATERIA.test(m)) || !Number.isInteger(n) || !FORMATOS.includes(formato)) return { erro: "Não entendi o pedido. Recarregue a página e tente de novo." };
   if (concursos.length > 50 || concursos.some((s) => !/^[a-z0-9-]{1,80}$/.test(s))) return { erro: "Concurso inválido." };
-  if (banca && !/^[A-Za-z0-9 -]{1,40}$/.test(banca)) return { erro: "Banca inválida." };
+  if (bancas.length > 20 || bancas.some((b) => !/^[A-Za-z0-9 -]{1,40}$/.test(b))) return { erro: "Banca inválida." };
   if (anoTexto && !/^(19|20)[0-9]{2}$/.test(anoTexto)) return { erro: "Ano inválido." };
 
   let id: string;
@@ -64,7 +64,7 @@ export async function criarSimuladoMateriaAction(_anterior: EstadoForm, dados: F
     id = await criarSimuladoPorMateria(
       repoAtual(),
       usuario,
-      { materia, n, formato, concursos, bancas: banca ? [banca] : [], ...(anoTexto ? { anoMinimo: Number(anoTexto) } : {}) },
+      { materias, n, formato, concursos, bancas, ...(anoTexto ? { anoMinimo: Number(anoTexto) } : {}) },
       politicaQuestoes(),
       { agora: () => new Date(), novoId: () => randomUUID(), aleatorio: () => randomBytes(6).toString("hex") },
     );

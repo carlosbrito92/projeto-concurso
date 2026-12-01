@@ -1,4 +1,5 @@
-import type { Correcao, Edital, ItemCliente, Letra, Questao, Relatorio, Resposta, Sessao, Simulado } from "@concurso/engine";
+import type { Correcao, Edital, ItemCliente, Letra, PoliticaElegibilidade, Questao, Relatorio, Resposta, Sessao, Simulado } from "@concurso/engine";
+import type { LinhaCatalogo } from "./filtro-simulado.ts";
 
 export type StatusSimulado = "em_andamento" | "finalizado" | "abandonado";
 
@@ -46,6 +47,8 @@ export interface SimuladoResumo {
   acertos: number | null;
   /** Questões com resposta marcada (só preenchido para simulado em andamento). */
   respondidas?: number;
+  /** Nomes das matérias de um simulado por matéria (modo "materia"); vem do config do simulado. */
+  materiasNomes?: string[];
 }
 
 export interface RespostaSalva {
@@ -255,6 +258,8 @@ export interface Repositorio extends RepositorioAdmin {
   materiasDoConcurso(slug: string): Promise<MateriaDoConcurso[]>;
   /** Servidor: banco de questões COM gabarito. Nunca devolver ao navegador. */
   carregarPool(slug: string): Promise<Questao[]>;
+  /** Questões que a política deixa chegar ao aluno, agregadas por concurso, banca, ano, formato e disciplina (sem texto nem gabarito). */
+  catalogoQuestoes(politica: PoliticaElegibilidade): Promise<LinhaCatalogo[]>;
   /** Quantas vezes o aluno viu cada questão; sem slug, em todos os simulados dele (inclusive por matéria). */
   vistasDoUsuario(usuarioId: string, slug?: string): Promise<Record<string, number>>;
   /** concursoSlug null exige meta.materiaSlug (modo "materia", simulado entre concursos). */

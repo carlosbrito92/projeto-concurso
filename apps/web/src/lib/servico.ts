@@ -1,10 +1,10 @@
 import { corrigir, gerarRelatorio, gerarRelatorioAcumulado, montarSimulado, pesosDoEdital, pontuacaoDoEdital, selecionar } from "@concurso/engine";
 import type { Edital, Letra, PoliticaElegibilidade, Pontuacao, Questao, Relatorio } from "@concurso/engine";
 import { chavesDaMateria } from "./materias.ts";
-import { chavePontuacao, comoMateria, editalDaMateria, FORMATOS, formatoDa, paraSelecao, pontuacaoDoConfig, ROTULO_FORMATO } from "./simulado-materia.ts";
+import { chavePontuacao, comoMateria, editalDasMaterias, FORMATOS, formatoDa, paraSelecao, pontuacaoDoConfig, ROTULO_FORMATO } from "./simulado-materia.ts";
 import type { FormatoSimulado } from "./simulado-materia.ts";
 import { ErroDeNegocio, LIMITE_REGISTRO_RESUMO, LIMITE_REGISTRO_TITULO, LIMITE_REPORTE_TEXTO, MOTIVOS_REPORTE, TIPOS_PUBLICAVEIS } from "./tipos.ts";
-import type { CorrecaoEntrada, MotivoReporte, TipoRegistro, Repositorio, RepositorioAdmin, ResolucaoReporte, RespostaEntrada, ResultadoGravacao, ResultadoReporte, SimuladoParaTela } from "./tipos.ts";
+import type { CorrecaoEntrada, MateriaGeral, MotivoReporte, TipoRegistro, Repositorio, RepositorioAdmin, ResolucaoReporte, RespostaEntrada, ResultadoGravacao, ResultadoReporte, SimuladoParaTela } from "./tipos.ts";
 
 export const TAMANHOS_PERMITIDOS = [5, 10, 20, 30, 50] as const;
 
@@ -94,9 +94,12 @@ export async function criarSimulado(
   return simulado.id;
 }
 
+/** Quantas matérias cabem num simulado (a tela mostra todas; o limite evita pedido absurdo). */
+export const MAX_MATERIAS_POR_SIMULADO = 12;
+
 export interface PedidoSimuladoMateria {
-  /** Slug da matéria canônica (obrigatório). */
-  materia: string;
+  /** Slugs das matérias canônicas (1 a MAX_MATERIAS_POR_SIMULADO). A questão entra se contar em qualquer uma. */
+  materias: string[];
   n: number;
   /** Não se misturam: Certo/Errado tem outra regra de nota. */
   formato: FormatoSimulado;
@@ -109,7 +112,7 @@ export interface PedidoSimuladoMateria {
 }
 
 /** Pontuação da questão: a do edital do concurso dela. */
-type Candidata = { q: Questao; slug: string; pontuacao: Pontuacao };
+type Candidata = { q: Questao; slug: string; pontuacao: Pontuacao; materia: MateriaGeral };
 
 /**
  * Simulado por matéria ENTRE concursos (modo "materia", sem concurso). As questões vêm de todos os concursos ligados à
@@ -125,12 +128,18 @@ export async function criarSimuladoPorMateria(
 ): Promise<string> {
   if (!(TAMANHOS_PERMITIDOS as readonly number[]).includes(pedido.n)) throw new ErroDeNegocio("Escolha uma quantidade de questões válida.");
   if (!FORMATOS.includes(pedido.formato)) throw new ErroDeNegocio("Escolha o formato: múltipla escolha ou certo/errado.");
-  const materia = (await repo.listarMaterias()).find((m) => m.slug === pedido.materia);
-  if (!materia) throw new ErroDeNegocio("Matéria não encontrada. Escolha uma da lista.");
+  const pedidas = [...new Set(pedido.materias)];
+  if (pedidas.length === 0) throw new ErroDeNegocio("Escolha pelo menos uma matéria.");
+  if (pedidas.length > MAX_MATERIAS_POR_SIMULADO) throw new ErroDeNegocio(`Escolha no máximo ${MAX_MATERIAS_POR_SIMULADO} matérias por simulado.`);
+  const todasMaterias = await repo.listarMaterias();
+  const materias = pedidas.map((s) => todasMaterias.find((m) => m.slug === s));
+  if (materias.some((m) => !m)) throw new ErroDeNegocio("Matéria não encontrada. Escolha uma da lista.");
+  const escolhidas = materias as MateriaGeral[];
+  const nomes = escolhidas.map((m) => m.nome).join(", ");
   const filtroConcursos = pedido.concursos?.length ? new Set(pedido.concursos) : null;
   const filtroBancas = pedido.bancas?.length ? new Set(pedido.bancas.map((b) => b.toUpperCase())) : null;
-  const slugs = Object.keys(materia.concursos).filter((s) => !filtroConcursos || filtroConcursos.has(s)).sort();
-  if (slugs.length === 0) throw new ErroDeNegocio(`Nenhum dos concursos escolhidos cobra ${materia.nome}.`);
+  const slugs = [...new Set(escolhidas.flatMap((m) => Object.keys(m.concursos)))].filter((s) => !filtroConcursos || filtroConcursos.has(s)).sort();
+  if (slugs.length === 0) throw new ErroDeNegocio(`Nenhum dos concursos escolhidos cobra ${nomes}.`);
 
   const editais = new Map<string, Edital>();
   const candidatas: Candidata[] = [];
@@ -139,20 +148,21 @@ export async function criarSimuladoPorMateria(
     if (!edital) return;
     editais.set(slug, edital);
     const pontuacao = pontuacaoDoEdital(edital.prova);
-    const chaves = new Set(chavesDaMateria(pool, materia.concursos[slug] ?? []));
+    const chavesPorMateria = escolhidas.map((m) => ({ m, chaves: new Set(chavesDaMateria(pool, m.concursos[slug] ?? [])) }));
     for (const q of pool) {
       const k = q.classificacao.disciplinaIds?.length ? q.classificacao.disciplinaIds.join("+") : (q.classificacao.disciplinaId ?? q.classificacao.disciplina);
-      if (!chaves.has(k)) continue;
+      const dona = chavesPorMateria.find((x) => x.chaves.has(k)); // a 1ª matéria marcada que a questão conta (na ordem do pedido)
+      if (!dona) continue;
       if (formatoDa(q) !== pedido.formato) continue;
       const banca = (q.concurso?.banca ?? edital.concurso.banca).toUpperCase();
       if (filtroBancas && !filtroBancas.has(banca)) continue;
       const ano = q.concurso?.ano ?? edital.concurso.ano;
       if (pedido.anoMinimo && ano < pedido.anoMinimo) continue;
-      candidatas.push({ q, slug, pontuacao });
+      candidatas.push({ q, slug, pontuacao, materia: dona.m });
     }
   }));
   if (candidatas.length === 0) {
-    throw new ErroDeNegocio(`Não há questões de ${materia.nome} em ${ROTULO_FORMATO[pedido.formato].toLowerCase()} com esses filtros. Tente outro formato, banca ou ano.`);
+    throw new ErroDeNegocio(`Não há questões de ${nomes} em ${ROTULO_FORMATO[pedido.formato].toLowerCase()} com esses filtros. Tente outro formato, banca ou ano.`);
   }
 
   // Uma regra de nota por simulado: fica a que tem mais questões (empate: a de menor desconto).
@@ -169,14 +179,15 @@ export async function criarSimuladoPorMateria(
   const seed = `${usuarioId}:${contexto.agora().toISOString()}:${contexto.aleatorio()}`;
   const sel = selecionar(escolhidaRegra.map((c) => paraSelecao(c.q, c.slug)), { n: pedido.n, seed, politica, vistas });
   if (sel.questoes.length === 0) {
-    throw new ErroDeNegocio(`Ainda não há questões liberadas de ${materia.nome} com esses filtros. Estamos validando o conteúdo; volte em breve.`);
+    throw new ErroDeNegocio(`Ainda não há questões liberadas de ${nomes} com esses filtros. Estamos validando o conteúdo; volte em breve.`);
   }
   const origem = new Map(escolhidaRegra.map((c) => [c.q.id, c.slug]));
   const usados = [...new Set(sel.questoes.map((q) => origem.get(q.id) as string))].sort();
   const avisos = [...sel.avisos];
   if (foraDaRegra > 0) avisos.push(`${foraDaRegra} questão(ões) de concursos com outra regra de nota ficaram de fora deste simulado.`);
 
-  const simulado = montarSimulado(sel.questoes.map((q) => comoMateria(q, materia)), {
+  const materiaDe = new Map(escolhidaRegra.map((c) => [c.q.id, c.materia]));
+  const simulado = montarSimulado(sel.questoes.map((q) => comoMateria(q, materiaDe.get(q.id) as MateriaGeral)), {
     id: contexto.novoId(),
     seed,
     criadoEm: contexto.agora().toISOString(),
@@ -185,11 +196,12 @@ export async function criarSimuladoPorMateria(
   });
   await repo.criarSimulado(usuarioId, null, simulado, {
     modo: "materia",
-    materiaSlug: materia.slug,
+    materiaSlug: (escolhidas[0] as MateriaGeral).slug, // o esquema exige uma matéria; a lista completa fica em config.materias
     config: {
       n: pedido.n,
-      materia: materia.slug,
-      materiaNome: materia.nome,
+      materia: (escolhidas[0] as MateriaGeral).slug,
+      materiaNome: nomes,
+      materias: escolhidas.map((m) => ({ slug: m.slug, nome: m.nome })),
       formato: pedido.formato,
       concursos: usados,
       filtros: { concursos: pedido.concursos ?? [], bancas: pedido.bancas ?? [], anoMinimo: pedido.anoMinimo ?? null },
@@ -239,11 +251,14 @@ export async function finalizarSimulado(repo: Repositorio, usuarioId: string, id
 
 /** Edital "da matéria" (só nomes dos itens) para o relatório de um simulado entre concursos. */
 async function editalDoSimuladoPorMateria(repo: Repositorio, s: { materiaSlug: string | null; config: Record<string, unknown>; simulado: { itens: readonly unknown[] } }): Promise<Edital | null> {
-  const materia = (await repo.listarMaterias()).find((m) => m.slug === s.materiaSlug);
-  if (!materia) return null;
-  const slugs = Array.isArray(s.config["concursos"]) ? (s.config["concursos"] as unknown[]).filter((x): x is string => typeof x === "string") : Object.keys(materia.concursos);
+  const todas = await repo.listarMaterias();
+  // Simulados novos guardam a lista em config.materias; os antigos (uma matéria) só têm materiaSlug.
+  const cfg = Array.isArray(s.config["materias"]) ? (s.config["materias"] as unknown[]).map((x) => (x as { slug?: unknown })?.slug).filter((x): x is string => typeof x === "string") : [];
+  const materias = (cfg.length > 0 ? cfg : s.materiaSlug ? [s.materiaSlug] : []).map((slug) => todas.find((m) => m.slug === slug)).filter((m): m is MateriaGeral => !!m);
+  if (materias.length === 0) return null;
+  const slugs = Array.isArray(s.config["concursos"]) ? (s.config["concursos"] as unknown[]).filter((x): x is string => typeof x === "string") : [...new Set(materias.flatMap((m) => Object.keys(m.concursos)))];
   const editais = (await Promise.all(slugs.map((x) => repo.obterEdital(x)))).filter((e): e is Edital => e !== null);
-  return editalDaMateria(materia, editais, s.simulado.itens.length);
+  return editalDasMaterias(materias, editais, s.simulado.itens.length);
 }
 
 export async function relatorioDoSimulado(repo: Repositorio, usuarioId: string, id: string): Promise<Relatorio | null> {
