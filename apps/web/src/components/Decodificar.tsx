@@ -7,8 +7,10 @@ const GLIFOS = "░▒▓<>/\\|+=*#01";
  * ASCII v2 (CRT): o texto "decodifica" caractere por caractere, travando da esquerda para a direita, uma vez, ao entrar na tela.
  * A versão final fica em `.so-leitor` (leitor de tela) e a animada em `aria-hidden`. No servidor e com movimento reduzido
  * aparece o texto final direto. Largura fixa (mono) e espaços preservados: o layout não mexe.
+ * `repetirACada` (ms): repete a decodificação nesse intervalo, só com a aba visível e o título na tela. Cada passada dura
+ * menos de 1 s, então não há animação longa a pausar (WCAG 2.2.2); movimento reduzido nunca anima.
  */
-export function Decodificar({ texto, duracao = 550 }: { texto: string; duracao?: number }) {
+export function Decodificar({ texto, duracao = 550, repetirACada }: { texto: string; duracao?: number; repetirACada?: number }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [visivel, setVisivel] = useState(texto);
 
@@ -17,7 +19,10 @@ export function Decodificar({ texto, duracao = 550 }: { texto: string; duracao?:
     if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let raf = 0;
     let iniciou = false;
+    let timer: ReturnType<typeof setInterval> | undefined;
+    let naTela = false;
     const rodar = () => {
+      cancelAnimationFrame(raf);
       const ini = performance.now();
       let ultimo = 0;
       const quadro = (t: number) => {
@@ -32,11 +37,16 @@ export function Decodificar({ texto, duracao = 550 }: { texto: string; duracao?:
       raf = requestAnimationFrame(quadro);
     };
     const io = new IntersectionObserver((es) => {
-      if (es[0]?.isIntersecting && !iniciou) { iniciou = true; io.disconnect(); rodar(); }
+      naTela = !!es[0]?.isIntersecting;
+      if (naTela && !iniciou) {
+        iniciou = true;
+        rodar();
+        if (repetirACada) timer = setInterval(() => { if (naTela && !document.hidden) rodar(); }, repetirACada);
+      }
     });
     io.observe(el);
-    return () => { io.disconnect(); cancelAnimationFrame(raf); };
-  }, [texto, duracao]);
+    return () => { io.disconnect(); cancelAnimationFrame(raf); if (timer) clearInterval(timer); };
+  }, [texto, duracao, repetirACada]);
 
   return (
     <>
