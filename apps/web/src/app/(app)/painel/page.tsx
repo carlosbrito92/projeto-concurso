@@ -9,6 +9,7 @@ import { usuarioAtualId } from "@/lib/auth";
 import { usandoPoliticaDeTeste } from "@/lib/ambiente";
 import { dataCurta, pct, rotuloNivel } from "@/lib/formatar";
 import { repoAtual } from "@/lib/repo/index";
+import { simuladosParaRetomar } from "@/lib/retomar";
 import { panorama } from "@/lib/servico";
 
 export const metadata = { title: "Painel" };
@@ -40,6 +41,13 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
     .map((m) => ({ slug: m.slug, nome: m.nome, concursos: Object.keys(m.concursos).filter((s) => existentes.has(s)) }))
     .filter((m) => m.concursos.length > 0);
   const temHistorico = simulados.some((s) => s.status === "finalizado");
+  // Simulados pausados (em andamento) de qualquer concurso ou matéria, para retomar com um toque.
+  const retomar = simuladosParaRetomar(recentes);
+  const rotuloRetomada = (r: { concursoSlug: string | null; materiaSlug: string | null }) => {
+    const c = r.concursoSlug ? concursos.find((x) => x.slug === r.concursoSlug) : null;
+    if (c) return `${c.orgao} (${c.uf}), ${c.banca} ${c.ano}`;
+    return `Matéria: ${(r.materiaSlug && nomeMateria.get(r.materiaSlug)) ?? "vários concursos"}`;
+  };
 
   return (
     <div className="pilha">
@@ -51,6 +59,21 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
           </div>
         )}
       </div>
+
+      {retomar.length > 0 && (
+        <section className="painel pilha-p" aria-labelledby="sec-retomar">
+          <h2 id="sec-retomar" className="titulo-sec">Continuar de onde parou</h2>
+          {retomar.map((r) => (
+            <div key={r.id} className="linha entre">
+              <div className="pilha-p">
+                <strong>{rotuloRetomada(r)}</strong>
+                <div><Barra fracao={r.respondidas / r.total} rotulo="Questões respondidas" largura={12} /> <small>{r.respondidas} de {r.total} respondidas, faltam {r.restantes} · iniciado em {dataCurta(r.criadoEm)}</small></div>
+              </div>
+              <Link className="btn" href={`/simulado/${r.id}`}>Continuar</Link>
+            </div>
+          ))}
+        </section>
+      )}
 
       <section className="painel pilha-p" aria-labelledby="sec-concurso">
         <span className="rotulo" style={{ margin: 0 }}>Concurso · {nomeDaArea(atual.area)}</span>
