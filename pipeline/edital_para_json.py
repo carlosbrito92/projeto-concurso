@@ -23,7 +23,7 @@ MARCA_PAGINA = re.compile(r"<!-- p\.(\d+)(?: col\.[EDU])? -->\n+")
 TOKEN_ITEM = re.compile(r'(?<![\w./,])(\d+(?:\.\d+)+)(?:\.?\s+(?=\S)|\.(?=[A-ZÀ-Ú]))')  # aceita '5.6.1.1.Powerpoint' (ponto colado)
 # Numeração mista do Anexo (itens "1", "2", "4.1", "4.2", ...): o item é aceito só se seguir a sequência do edital
 # (o edital às vezes pula números; aceitamos saltos de até 3) e começar por maiúscula ("de 23 de setembro" não é item).
-TOKEN_NUM = re.compile(r'(?<![\w./,º°\d])(\d{1,2}(?:\.\d{1,2})*)(?:\s+(?=[A-ZÀ-Ú(])|\.(?=[A-ZÀ-Ú]))')
+TOKEN_NUM = re.compile(r'(?<![\w./,º°\d])(\d{1,2}(?:\.\d{1,2})*)(?:\.?\s+(?:[-–]\s+)?(?=[A-ZÀ-Ú(])|\.(?=[A-ZÀ-Ú]))')
 CABECALHO_DISC = re.compile(r"^(\d{1,2})\.\s+([A-ZÀ-Ú][A-ZÀ-Ú0-9 ,\-–/ÇÃÕ]+)$", re.M)
 # nome normalizado e palavra-chave esperada, na ordem do edital
 NOMES = [

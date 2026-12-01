@@ -1,0 +1,878 @@
+{
+  "schemaVersion": "1.2",
+  "concurso": {
+    "slug": "anpd-iades-2025",
+    "orgao": "Autoridade Nacional de Proteção de Dados (ANPD)",
+    "uf": "BR",
+    "area": "administrativa",
+    "banca": "IADES",
+    "cargo": "Atividade Técnica de Complexidade Gerencial – NS (cód. 100; perfil 105, qualquer área de formação)",
+    "edital": "1/2025 (PSS)",
+    "ano": 2025,
+    "vagas": 50
+  },
+  "prova": {
+    "totalQuestoes": 50,
+    "alternativas": 5,
+    "pontosPorQuestao": 1,
+    "notaMinimaObjetiva": 40,
+    "duracaoMinimaHoras": null,
+    "duracaoMaximaHoras": 4,
+    "dataProvavel": "2025-08-17",
+    "fonteItem": "11 e 13; Anexo III"
+  },
+  "fonte": {
+    "arquivo": "edital-01-2025.pdf",
+    "sha256": "8de742303caa74e87aaf9eec79abfd579216d03491aeee73a12556fa81502f81",
+    "paginasAnexoConteudo": [
+      29,
+      30
+    ]
+  },
+  "disciplinas": [
+    {
+      "id": "D01",
+      "modulo": "basicos",
+      "numero": 1,
+      "tituloLiteral": "1.1 Língua Portuguesa e Redação Oficial",
+      "nome": "Língua Portuguesa e Redação Oficial",
+      "questoes": 8,
+      "peso": 0.16,
+      "numeracaoItens": "edital",
+      "bibliografiaBruta": null,
+      "itens": [
+        {
+          "id": "D01:1",
+          "numero": "1",
+          "texto": "Compreensão e interpretação de textos de gêneros variados.",
+          "pai": null,
+          "pagina": 29
+        },
+        {
+          "id": "D01:2",
+          "numero": "2",
+          "texto": "Reconhecimento de tipos e gêneros textuais.",
+          "pai": null,
+          "pagina": 29
+        },
+        {
+          "id": "D01:3",
+          "numero": "3",
+          "texto": "Domínio da ortografia oficial.",
+          "pai": null,
+          "pagina": 29
+        },
+        {
+          "id": "D01:4",
+          "numero": "4",
+          "texto": "Domínio dos mecanismos de coesão textual.",
+          "pai": null,
+          "pagina": 29
+        },
+        {
+          "id": "D01:4.1",
+          "numero": "4.1",
+          "texto": "Emprego de elementos de referenciação, substituição e repetição, de conectores e de outros elementos de sequenciação textual.",
+          "pai": "D01:4",
+          "pagina": 29
+        },
+        {
+          "id": "D01:4.2",
+          "numero": "4.2",
+          "texto": "Emprego de tempos e modos verbais.",
+          "pai": "D01:4",
+          "pagina": 29
+        },
+        {
+          "id": "D01:5",
+          "numero": "5",
+          "texto": "Domínio da estrutura morfossintática do período.",
+          "pai": null,
+          "pagina": 29
+        },
+        {
+          "id": "D01:5.1",
+          "numero": "5.1",
+          "texto": "Emprego das classes de palavras.",
+          "pai": "D01:5",
+          "pagina": 29
+        },
+        {
+          "id": "D01:5.2",
+          "numero": "5.2",
+          "texto": "Relações de coordenação entre orações e entre termos da oração.",
+          "pai": "D01:5",
+          "pagina": 29
+        },
+        {
+          "id": "D01:5.3",
+          "numero": "5.3",
+          "texto": "Relações de subordinação entre orações e entre termos da oração.",
+          "pai": "D01:5",
+          "pagina": 29
+        },
+        {
+          "id": "D01:5.4",
+          "numero": "5.4",
+          "texto": "Emprego dos sinais de pontuação.",
+          "pai": "D01:5",
+          "pagina": 29
+        },
+        {
+          "id": "D01:5.5",
+          "numero": "5.5",
+          "texto": "Concordância verbal e nominal.",
+          "pai": "D01:5",
+          "pagina": 29
+        },
+        {
+          "id": "D01:5.6",
+          "numero": "5.6",
+          "texto": "Regência verbal e nominal.",
+          "pai": "D01:5",
+          "pagina": 29
+        },
+        {
+          "id": "D01:5.7",
+          "numero": "5.7",
+          "texto": "Emprego do sinal indicativo de crase.",
+          "pai": "D01:5",
+          "pagina": 29
+        },
+        {
+          "id": "D01:5.8",
+          "numero": "5.8",
+          "texto": "Colocação dos pronomes átonos.",
+          "pai": "D01:5",
+          "pagina": 29
+        },
+        {
+          "id": "D01:6",
+          "numero": "6",
+          "texto": "Reescrita de frases e parágrafos do texto.",
+          "pai": null,
+          "pagina": 29
+        },
+        {
+          "id": "D01:6.1",
+          "numero": "6.1",
+          "texto": "Significação das palavras.",
+          "pai": "D01:6",
+          "pagina": 29
+        },
+        {
+          "id": "D01:6.2",
+          "numero": "6.2",
+          "texto": "Substituição de palavras ou de trechos de texto.",
+          "pai": "D01:6",
+          "pagina": 29
+        },
+        {
+          "id": "D01:6.3",
+          "numero": "6.3",
+          "texto": "Reorganização da estrutura de orações e de períodos do texto.",
+          "pai": "D01:6",
+          "pagina": 29
+        },
+        {
+          "id": "D01:6.4",
+          "numero": "6.4",
+          "texto": "Reescrita de textos de diferentes gêneros e níveis de formalidade.",
+          "pai": "D01:6",
+          "pagina": 29
+        },
+        {
+          "id": "D01:7",
+          "numero": "7",
+          "texto": "Correspondência oficial (conforme Manual de Redação da Presidência da República).",
+          "pai": null,
+          "pagina": 29
+        },
+        {
+          "id": "D01:7.1",
+          "numero": "7.1",
+          "texto": "Comunicação oficial.",
+          "pai": "D01:7",
+          "pagina": 29
+        },
+        {
+          "id": "D01:7.2",
+          "numero": "7.2",
+          "texto": "Redação Oficial.",
+          "pai": "D01:7",
+          "pagina": 29
+        },
+        {
+          "id": "D01:7.3",
+          "numero": "7.3",
+          "texto": "Elementos que compõem a estrutura dos documentos.",
+          "pai": "D01:7",
+          "pagina": 29
+        },
+        {
+          "id": "D01:7.4",
+          "numero": "7.4",
+          "texto": "Uso do correio eletrônico (e-mail) corporativo.",
+          "pai": "D01:7",
+          "pagina": 29
+        },
+        {
+          "id": "D01:7.5",
+          "numero": "7.5",
+          "texto": "Tipos de documentos.",
+          "pai": "D01:7",
+          "pagina": 29
+        },
+        {
+          "id": "D01:7.6",
+          "numero": "7.6",
+          "texto": "Ato Normativo.",
+          "pai": "D01:7",
+          "pagina": 29
+        }
+      ]
+    },
+    {
+      "id": "D02",
+      "modulo": "basicos",
+      "numero": 2,
+      "tituloLiteral": "1 .2 Legislação Administrativa",
+      "nome": "Legislação Administrativa",
+      "questoes": 8,
+      "peso": 0.16,
+      "numeracaoItens": "edital",
+      "bibliografiaBruta": null,
+      "itens": [
+        {
+          "id": "D02:1",
+          "numero": "1",
+          "texto": "Noções de Administração Pública.",
+          "pai": null,
+          "pagina": 29
+        },
+        {
+          "id": "D02:1.1",
+          "numero": "1.1",
+          "texto": "Organização da Administração Pública direta e indireta.",
+          "pai": "D02:1",
+          "pagina": 29
+        },
+        {
+          "id": "D02:1.2",
+          "numero": "1.2",
+          "texto": "Princípios constitucionais da Administração Pública (Art. 37 da Constituição Federal).",
+          "pai": "D02:1",
+          "pagina": 29
+        },
+        {
+          "id": "D02:1.3",
+          "numero": "1.3",
+          "texto": "Lei nº 9.784/1999 (Processo Administrativo Federal).",
+          "pai": "D02:1",
+          "pagina": 29
+        },
+        {
+          "id": "D02:1.4",
+          "numero": "1.4",
+          "texto": "Deveres e responsabilidades do servidor público.",
+          "pai": "D02:1",
+          "pagina": 29
+        },
+        {
+          "id": "D02:1.4.1",
+          "numero": "1.4.1",
+          "texto": "Lei nº 8.112/1990.",
+          "pai": "D02:1.4",
+          "pagina": 29
+        },
+        {
+          "id": "D02:2",
+          "numero": "2",
+          "texto": "Licitações e Contratos Administrativos.",
+          "pai": null,
+          "pagina": 29
+        },
+        {
+          "id": "D02:2.1",
+          "numero": "2.1",
+          "texto": "Lei nº 14.133/2021.",
+          "pai": "D02:2",
+          "pagina": 29
+        },
+        {
+          "id": "D02:2.2",
+          "numero": "2.2",
+          "texto": "Decreto nº 11.246/2022.",
+          "pai": "D02:2",
+          "pagina": 29
+        },
+        {
+          "id": "D02:2.3",
+          "numero": "2.3",
+          "texto": "Decreto nº 10.024/2019.",
+          "pai": "D02:2",
+          "pagina": 29
+        },
+        {
+          "id": "D02:2.4",
+          "numero": "2.4",
+          "texto": "Tipos de contratos e procedimentos administrativos básicos.",
+          "pai": "D02:2",
+          "pagina": 29
+        },
+        {
+          "id": "D02:2.5",
+          "numero": "2.5",
+          "texto": "Instrumentos administrativos: termos de referência, atas, contratos.",
+          "pai": "D02:2",
+          "pagina": 29
+        }
+      ]
+    },
+    {
+      "id": "D03",
+      "modulo": "basicos",
+      "numero": 3,
+      "tituloLiteral": "1.3 Cidadania",
+      "nome": "Cidadania",
+      "questoes": 4,
+      "peso": 0.08,
+      "numeracaoItens": "edital",
+      "bibliografiaBruta": null,
+      "itens": [
+        {
+          "id": "D03:1",
+          "numero": "1",
+          "texto": "Constituição Federal: Título I e Título II.",
+          "pai": null,
+          "pagina": 29
+        },
+        {
+          "id": "D03:2",
+          "numero": "2",
+          "texto": "Conceitos e diferenças entre assédio moral, assédio sexual e discriminação institucional.",
+          "pai": null,
+          "pagina": 29
+        },
+        {
+          "id": "D03:3",
+          "numero": "3",
+          "texto": "Formas sutis de violência no ambiente de trabalho: piadas, insinuações, exclusão, silenciamento.",
+          "pai": null,
+          "pagina": 29
+        },
+        {
+          "id": "D03:4",
+          "numero": "4",
+          "texto": "Grupos vulneráveis e interseccionalidade (gênero, raça, orientação sexual, deficiência).",
+          "pai": null,
+          "pagina": 29
+        },
+        {
+          "id": "D03:5",
+          "numero": "5",
+          "texto": "Papel da Comissão de Ética, das ouvidorias e dos canais de denúncia.",
+          "pai": null,
+          "pagina": 29
+        },
+        {
+          "id": "D03:6",
+          "numero": "6",
+          "texto": "Prevenção e cultura organizacional: escuta ativa, respeito às diversidades e mediação de conflitos.",
+          "pai": null,
+          "pagina": 29
+        },
+        {
+          "id": "D03:7",
+          "numero": "7",
+          "texto": "Lei nº 14.457/2022.",
+          "pai": null,
+          "pagina": 29
+        },
+        {
+          "id": "D03:8",
+          "numero": "8",
+          "texto": "Decreto nº 11.122/2024.",
+          "pai": null,
+          "pagina": 29
+        },
+        {
+          "id": "D03:9",
+          "numero": "9",
+          "texto": "Código de Ética do Servidor Público Federal (Decreto nº 1.171/1994).",
+          "pai": null,
+          "pagina": 29
+        },
+        {
+          "id": "D03:9.1",
+          "numero": "9.1",
+          "texto": "Resolução CD/ANPD nº 24, de 26 de fevereiro de 2025 que instituiu a Comissão de Ética na ANPD.",
+          "pai": "D03:9",
+          "pagina": 29
+        },
+        {
+          "id": "D03:10",
+          "numero": "10",
+          "texto": "Integridade no serviço público federal.",
+          "pai": null,
+          "pagina": 29
+        },
+        {
+          "id": "D03:10.1",
+          "numero": "10.1",
+          "texto": "Decreto nº 11.529 - Sistema de Integridade, Transparência e Acesso à Informação da Administração Pública Federal e a Política de Transparência.",
+          "pai": "D03:10",
+          "pagina": 29
+        },
+        {
+          "id": "D03:10.2",
+          "numero": "10.2",
+          "texto": "Resolução nº 22, de 9 de dezembro de 2024. Aprova o plano de integridade da ANPD.",
+          "pai": "D03:10",
+          "pagina": 29
+        },
+        {
+          "id": "D03:11",
+          "numero": "11",
+          "texto": "Combate ao assédio no governo federal.",
+          "pai": null,
+          "pagina": 29
+        },
+        {
+          "id": "D03:11.1",
+          "numero": "11.1",
+          "texto": "PORTARIA MGI Nº 617, DE 28 DE JANEIRO DE 2025.",
+          "pai": "D03:11",
+          "pagina": 29
+        },
+        {
+          "id": "D03:11.2",
+          "numero": "11.2",
+          "texto": "Plano Setorial de Prevenção e Enfrentamento do Assédio e da Discriminação 2024/2026.",
+          "pai": "D03:11",
+          "pagina": 29
+        },
+        {
+          "id": "D03:11.3",
+          "numero": "11.3",
+          "texto": "Resolução CD/ANPD nº 25, de 14 de março de 2025 que instituiu o Plano Setorial de Prevenção e enfrentamento ao assédio e discriminação.",
+          "pai": "D03:11",
+          "pagina": 29
+        }
+      ]
+    },
+    {
+      "id": "D04",
+      "modulo": "especificos",
+      "numero": 4,
+      "tituloLiteral": "2.1 Atividades Técnicas de Complexidade Gerencial - NS (100)",
+      "nome": "Conhecimentos Específicos (Complexidade Gerencial)",
+      "questoes": 30,
+      "peso": 0.6,
+      "numeracaoItens": "edital",
+      "bibliografiaBruta": null,
+      "itens": [
+        {
+          "id": "D04:1",
+          "numero": "1",
+          "texto": "Políticas Públicas e Planejamento Governamental.",
+          "pai": null,
+          "pagina": 30
+        },
+        {
+          "id": "D04:1.1",
+          "numero": "1.1",
+          "texto": "Ciclo de políticas públicas: formulação, implementação, monitoramento e avaliação.",
+          "pai": "D04:1",
+          "pagina": 30
+        },
+        {
+          "id": "D04:1.2",
+          "numero": "1.2",
+          "texto": "Elaboração de indicadores de desempenho e metas.",
+          "pai": "D04:1",
+          "pagina": 30
+        },
+        {
+          "id": "D04:1.3",
+          "numero": "1.3",
+          "texto": "Planejamento estratégico e gestão por resultados no setor público.",
+          "pai": "D04:1",
+          "pagina": 30
+        },
+        {
+          "id": "D04:1.4",
+          "numero": "1.4",
+          "texto": "Gestão de projetos públicos (PMBOK, metodologia de projetos sociais etc.).",
+          "pai": "D04:1",
+          "pagina": 30
+        },
+        {
+          "id": "D04:1.5",
+          "numero": "1.5",
+          "texto": "Instrumentos de planejamento do Governo Federal: PPA, LDO, LOA.",
+          "pai": "D04:1",
+          "pagina": 30
+        },
+        {
+          "id": "D04:2",
+          "numero": "2",
+          "texto": "Gestão Organizacional e Inovação.",
+          "pai": null,
+          "pagina": 30
+        },
+        {
+          "id": "D04:2.1",
+          "numero": "2.1",
+          "texto": "Estrutura organizacional, cultura e processos.",
+          "pai": "D04:2",
+          "pagina": 30
+        },
+        {
+          "id": "D04:2.2",
+          "numero": "2.2",
+          "texto": "Gestão por competências e clima organizacional.",
+          "pai": "D04:2",
+          "pagina": 30
+        },
+        {
+          "id": "D04:2.3",
+          "numero": "2.3",
+          "texto": "Melhoria de processos e inovação no setor público (GOV.BR, transformação digital).",
+          "pai": "D04:2",
+          "pagina": 30
+        },
+        {
+          "id": "D04:2.4",
+          "numero": "2.4",
+          "texto": "Gestão do conhecimento e aprendizagem organizacional.",
+          "pai": "D04:2",
+          "pagina": 30
+        },
+        {
+          "id": "D04:3",
+          "numero": "3",
+          "texto": "Análise de Dados e Elaboração de Relatórios.",
+          "pai": null,
+          "pagina": 30
+        },
+        {
+          "id": "D04:3.1",
+          "numero": "3.1",
+          "texto": "Estatística aplicada à gestão pública.",
+          "pai": "D04:3",
+          "pagina": 30
+        },
+        {
+          "id": "D04:3.2",
+          "numero": "3.2",
+          "texto": "Interpretação de gráficos, tabelas e relatórios técnicos",
+          "pai": "D04:3",
+          "pagina": 30
+        },
+        {
+          "id": "D04:3.3",
+          "numero": "3.3",
+          "texto": "Redação de relatórios técnicos e notas informativas.",
+          "pai": "D04:3",
+          "pagina": 30
+        },
+        {
+          "id": "D04:4",
+          "numero": "4",
+          "texto": "Lei nº 13.460/2017 - Proteção e defesa dos direitos dos usuários de serviços públicos.",
+          "pai": null,
+          "pagina": 30
+        },
+        {
+          "id": "D04:5",
+          "numero": "5",
+          "texto": "Teoria da Regulação.",
+          "pai": null,
+          "pagina": 30
+        },
+        {
+          "id": "D04:5.1",
+          "numero": "5.1",
+          "texto": "Direito Administrativo Regulatório.",
+          "pai": "D04:5",
+          "pagina": 30
+        },
+        {
+          "id": "D04:5.2",
+          "numero": "5.2",
+          "texto": "Regulação Econômica e Fundamentos da Economia.",
+          "pai": "D04:5",
+          "pagina": 30
+        },
+        {
+          "id": "D04:5.3",
+          "numero": "5.3",
+          "texto": "Poder Regulatório do Estado.",
+          "pai": "D04:5",
+          "pagina": 30
+        },
+        {
+          "id": "D04:5.4",
+          "numero": "5.4",
+          "texto": "Regulação e Proteção de Dados.",
+          "pai": "D04:5",
+          "pagina": 30
+        },
+        {
+          "id": "D04:5.5",
+          "numero": "5.5",
+          "texto": "Teoria Positiva e normativa da regulação.",
+          "pai": "D04:5",
+          "pagina": 30
+        },
+        {
+          "id": "D04:5.6",
+          "numero": "5.6",
+          "texto": "Teoria e risco de captura.",
+          "pai": "D04:5",
+          "pagina": 30
+        },
+        {
+          "id": "D04:5.7",
+          "numero": "5.7",
+          "texto": "Análise de impacto regulatório e de resultado regulatório.",
+          "pai": "D04:5",
+          "pagina": 30
+        },
+        {
+          "id": "D04:5.8",
+          "numero": "5.8",
+          "texto": "Teoria dos jogos.",
+          "pai": "D04:5",
+          "pagina": 30
+        },
+        {
+          "id": "D04:6",
+          "numero": "6",
+          "texto": "Segurança da informação.",
+          "pai": null,
+          "pagina": 30
+        },
+        {
+          "id": "D04:6.1",
+          "numero": "6.1",
+          "texto": "Gestão e resposta a incidentes.",
+          "pai": "D04:6",
+          "pagina": 30
+        },
+        {
+          "id": "D04:6.2",
+          "numero": "6.2",
+          "texto": "Normas ISO/IEC 27001, 27002 e 29151.",
+          "pai": "D04:6",
+          "pagina": 30
+        },
+        {
+          "id": "D04:6.3",
+          "numero": "6.3",
+          "texto": "Criptografia.",
+          "pai": "D04:6",
+          "pagina": 30
+        },
+        {
+          "id": "D04:6.4",
+          "numero": "6.4",
+          "texto": "Medidas técnicas e administrativas de segurança da informação.",
+          "pai": "D04:6",
+          "pagina": 30
+        },
+        {
+          "id": "D04:7",
+          "numero": "7",
+          "texto": "Gestão de riscos.",
+          "pai": null,
+          "pagina": 30
+        },
+        {
+          "id": "D04:7.1",
+          "numero": "7.1",
+          "texto": "Metodologias de mapeamento, mensuração e gestão de riscos.",
+          "pai": "D04:7",
+          "pagina": 30
+        },
+        {
+          "id": "D04:8",
+          "numero": "8",
+          "texto": "Proteção de Dados Pessoais e Privacidade.",
+          "pai": null,
+          "pagina": 30
+        },
+        {
+          "id": "D04:8.1",
+          "numero": "8.1",
+          "texto": "Fundamentos constitucionais sobre privacidade e proteção de dados.",
+          "pai": "D04:8",
+          "pagina": 30
+        },
+        {
+          "id": "D04:8.2",
+          "numero": "8.2",
+          "texto": "Conceitos e definições essenciais da Lei 13.709/2018 (LGPD).",
+          "pai": "D04:8",
+          "pagina": 30
+        },
+        {
+          "id": "D04:8.3",
+          "numero": "8.3",
+          "texto": "Competências da ANPD.",
+          "pai": "D04:8",
+          "pagina": 30
+        },
+        {
+          "id": "D04:8.4",
+          "numero": "8.4",
+          "texto": "Princípios de tratamento de dados pessoais.",
+          "pai": "D04:8",
+          "pagina": 30
+        },
+        {
+          "id": "D04:8.5",
+          "numero": "8.5",
+          "texto": "Hipóteses legais para o tratamento de dados pessoais.",
+          "pai": "D04:8",
+          "pagina": 30
+        },
+        {
+          "id": "D04:8.6",
+          "numero": "8.6",
+          "texto": "Direitos dos titulares de dados e seus meios de exercício.",
+          "pai": "D04:8",
+          "pagina": 30
+        },
+        {
+          "id": "D04:8.7",
+          "numero": "8.7",
+          "texto": "Obrigações de controladores e operadores.",
+          "pai": "D04:8",
+          "pagina": 30
+        },
+        {
+          "id": "D04:8.8",
+          "numero": "8.8",
+          "texto": "Atuação do Encarregado pelo tratamento de dados pessoais e governança de privacidade.",
+          "pai": "D04:8",
+          "pagina": 30
+        },
+        {
+          "id": "D04:8.9",
+          "numero": "8.9",
+          "texto": "Relatório de Impacto à Proteção de Dados (RIPD).",
+          "pai": "D04:8",
+          "pagina": 30
+        },
+        {
+          "id": "D04:8.10",
+          "numero": "8.10",
+          "texto": "Segurança da informação e gestão de incidentes com dados pessoais.",
+          "pai": "D04:8",
+          "pagina": 30
+        },
+        {
+          "id": "D04:8.11",
+          "numero": "8.11",
+          "texto": "Comunicação de incidentes à ANPD e aos titulares.",
+          "pai": "D04:8",
+          "pagina": 30
+        },
+        {
+          "id": "D04:8.12",
+          "numero": "8.12",
+          "texto": "Transferência internacional de dados e cláusulas-padrão contratuais.",
+          "pai": "D04:8",
+          "pagina": 30
+        },
+        {
+          "id": "D04:8.13",
+          "numero": "8.13",
+          "texto": "Tratamento de dados pelo Poder Público.",
+          "pai": "D04:8",
+          "pagina": 30
+        },
+        {
+          "id": "D04:8.14",
+          "numero": "8.14",
+          "texto": "Agentes de Tratamento de Pequeno Porte - regras diferenciadas.",
+          "pai": "D04:8",
+          "pagina": 30
+        },
+        {
+          "id": "D04:8.15",
+          "numero": "8.15",
+          "texto": "Sanções administrativas e dosimetria na LGPD.",
+          "pai": "D04:8",
+          "pagina": 30
+        },
+        {
+          "id": "D04:8.16",
+          "numero": "8.16",
+          "texto": "Processo fiscalizatório e sancionador da ANPD.",
+          "pai": "D04:8",
+          "pagina": 30
+        },
+        {
+          "id": "D04:8.17",
+          "numero": "8.17",
+          "texto": "Resoluções e guias orientativos da ANPD.",
+          "pai": "D04:8",
+          "pagina": 30
+        },
+        {
+          "id": "D04:8.18",
+          "numero": "8.18",
+          "texto": "Marco Civil da Internet e sua interface com a (LGPD).",
+          "pai": "D04:8",
+          "pagina": 30
+        },
+        {
+          "id": "D04:8.19",
+          "numero": "8.19",
+          "texto": "Lei de Acesso à Informação, Lei 12.527/2011 - LAI e proteção de dados pessoais.",
+          "pai": "D04:8",
+          "pagina": 30
+        },
+        {
+          "id": "D04:8.20",
+          "numero": "8.20",
+          "texto": "Proteção de dados nas relações de consumo - Código de Defesa do Consumidor (Lei 8.078/1990) e LGPD.",
+          "pai": "D04:8",
+          "pagina": 30
+        },
+        {
+          "id": "D04:9",
+          "numero": "9",
+          "texto": "Inteligência Artificial.",
+          "pai": null,
+          "pagina": 30
+        },
+        {
+          "id": "D04:9.1",
+          "numero": "9.1",
+          "texto": "Conceitos principais (Inteligência artificial, aprendizado de máquina, sistema de IA).",
+          "pai": "D04:9",
+          "pagina": 30
+        },
+        {
+          "id": "D04:9.2",
+          "numero": "9.2",
+          "texto": "Modelos de IA.",
+          "pai": "D04:9",
+          "pagina": 30
+        },
+        {
+          "id": "D04:9.3",
+          "numero": "9.3",
+          "texto": "Inteligência artificial e proteção de dados pessoais.",
+          "pai": "D04:9",
+          "pagina": 30
+        }
+      ]
+    }
+  ],
+  "avisos": []
+}

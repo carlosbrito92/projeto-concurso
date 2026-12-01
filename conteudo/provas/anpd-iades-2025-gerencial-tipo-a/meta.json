@@ -1,0 +1,82 @@
+{
+  "slug": "anpd-iades-2025-gerencial-tipo-a",
+  "codigoProva": 7,
+  "concursoSlug": "anpd-iades-2025",
+  "totalQuestoes": 50,
+  "dataAplicacao": "2025-08-17",
+  "alternativas": 5,
+  "numeracao": "questao",
+  "vigenciaSuspeita": true,
+  "observacao": "Prova de 2025 aplicada pelo IADES (edital 1/2025). O autor informa que a próxima edição será da banca CEBRASPE; não há edital publicado, então nada aqui vale para a Cebraspe.",
+  "concurso": {
+    "carreira": "Agência reguladora federal",
+    "orgao": "ANPD",
+    "banca": "IADES",
+    "ano": 2025,
+    "cargo": "Atividade Técnica de Complexidade Gerencial – NS (cód. 100; perfil 105)"
+  },
+  "caderno": {
+    "tipo": "A",
+    "cor": null,
+    "rotulo": "Tipo A"
+  },
+  "fonte": {
+    "md": "prova-tipo-a.md",
+    "prova": {
+      "pdf": "prova-tipo-a.pdf",
+      "sha256": "702b0ecb7d5a0ed4e45394cea2a192ba457bf9c7d296670842006f2f5ecefb4f"
+    },
+    "gabarito": {
+      "pdf": "gabarito-preliminar.pdf",
+      "sha256": "f039efc57d6fd953631474f55a6a7a72b24c2989d11dd82d85a23cd2f9187173",
+      "situacao": "preliminar",
+      "apos": "100 – ATIVIDADE DE COMPLEXIDADE GERENCIAL – NS",
+      "cabecalho": "Prova Tipo “A”"
+    }
+  },
+  "modulos": [
+    [
+      "CONHECIMENTOS BÁSICOS",
+      "Questões de 1 a 20"
+    ]
+  ],
+  "ignorarLinhas": [
+    "Área livre",
+    "PRO VA O"
+  ],
+  "disciplinas": [
+    {
+      "id": "D01",
+      "nome": "Língua Portuguesa e Redação Oficial",
+      "titulo": [
+        "LÍNGUA PORTUGUESA E REDAÇÃO OFICIAL",
+        "Questões de 1 a 8"
+      ]
+    },
+    {
+      "id": "D02",
+      "nome": "Legislação Administrativa",
+      "titulo": [
+        "LEGISLAÇÃO ADMINISTRATIVA",
+        "Questões de 9 a 16"
+      ]
+    },
+    {
+      "id": "D03",
+      "nome": "Cidadania",
+      "titulo": [
+        "CIDADANIA",
+        "Questões de 17 a 20"
+      ]
+    },
+    {
+      "id": "D04",
+      "nome": "Conhecimentos Específicos (Complexidade Gerencial)",
+      "titulo": [
+        "CONHECIMENTOS ESPECÍFICOS",
+        "Questões de 21 a 50"
+      ],
+      "pesoQuestao": 2
+    }
+  ]
+}

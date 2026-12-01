@@ -17,7 +17,7 @@ const MATERIAS = carregarMateriasDoRepo();
 const CONCURSOS = readdirSync(join(raizDoRepo(), "conteudo", "concursos")).filter((s) => !s.startsWith("_"));
 
 test("materias.json: slugs, nomes e ordens únicos; toda ligação aponta para disciplina que existe no edital", () => {
-  assert.equal(MATERIAS.length, 27);
+  assert.equal(MATERIAS.length, 28);
   assert.equal(new Set(MATERIAS.map((m) => m.slug)).size, MATERIAS.length);
   assert.equal(new Set(MATERIAS.map((m) => m.nome)).size, MATERIAS.length);
   assert.equal(new Set(MATERIAS.map((m) => m.ordem)).size, MATERIAS.length);

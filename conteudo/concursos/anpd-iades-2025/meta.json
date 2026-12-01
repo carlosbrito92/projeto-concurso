@@ -1,0 +1,73 @@
+{
+  "concurso": {
+    "slug": "anpd-iades-2025",
+    "orgao": "Autoridade Nacional de Proteção de Dados (ANPD)",
+    "uf": "BR",
+    "area": "administrativa",
+    "banca": "IADES",
+    "cargo": "Atividade Técnica de Complexidade Gerencial – NS (cód. 100; perfil 105, qualquer área de formação)",
+    "edital": "1/2025 (PSS)",
+    "ano": 2025,
+    "vagas": 50
+  },
+  "prova": {
+    "totalQuestoes": 50,
+    "alternativas": 5,
+    "pontosPorQuestao": 1,
+    "notaMinimaObjetiva": 40,
+    "duracaoMinimaHoras": null,
+    "duracaoMaximaHoras": 4,
+    "dataProvavel": "2025-08-17",
+    "fonteItem": "11 e 13; Anexo III"
+  },
+  "fonte": {
+    "pdf": "edital-01-2025.pdf",
+    "md": "edital-01-2025.md",
+    "sha256": "8de742303caa74e87aaf9eec79abfd579216d03491aeee73a12556fa81502f81"
+  },
+  "anexo": {
+    "regioes": [
+      {
+        "de": "1.1 Língua Portuguesa e Redação Oficial",
+        "ate": "2 CONHECIMENTOS ESPECÍFICOS"
+      },
+      {
+        "de": "2.1 Atividades Técnicas de Complexidade Gerencial",
+        "ate": "2.2 Atividades Técnicas de Complexidade Intelectual"
+      }
+    ],
+    "ignorarLinhas": [],
+    "quebrarAntes": [],
+    "disciplinas": [
+      {
+        "nome": "Língua Portuguesa e Redação Oficial",
+        "inicio": "1.1 Língua Portuguesa e Redação Oficial",
+        "questoes": 8,
+        "modulo": "basicos",
+        "modo": "numerado"
+      },
+      {
+        "nome": "Legislação Administrativa",
+        "inicio": "1 .2 Legislação Administrativa",
+        "questoes": 8,
+        "modulo": "basicos",
+        "modo": "numerado"
+      },
+      {
+        "nome": "Cidadania",
+        "inicio": "1.3 Cidadania",
+        "questoes": 4,
+        "modulo": "basicos",
+        "modo": "numerado"
+      },
+      {
+        "nome": "Conhecimentos Específicos (Complexidade Gerencial)",
+        "inicio": "2.1 Atividades Técnicas de Complexidade Gerencial - NS (100)",
+        "questoes": 30,
+        "modulo": "especificos",
+        "modo": "numerado"
+      }
+    ],
+    "grupos": []
+  }
+}

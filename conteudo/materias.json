@@ -7,6 +7,7 @@
       "nome": "Língua Portuguesa",
       "ordem": 1,
       "disciplinas": {
+        "anpd-iades-2025": ["D01"],
         "crc-pr-quadrix-2022": ["D01"],
         "crc-sp-quadrix-2025": ["D01"],
         "pc-am-fgv-2021": ["D01"],
@@ -55,6 +56,7 @@
       "nome": "Direito Administrativo",
       "ordem": 5,
       "disciplinas": {
+        "anpd-iades-2025": ["D02"],
         "pc-am-fgv-2021": ["D10"],
         "pc-ma-fgv-2012": ["D06"],
         "pc-mg-fgv-2024": ["D05"]
@@ -163,6 +165,7 @@
       "nome": "Legislação e Ética na Administração Pública",
       "ordem": 17,
       "disciplinas": {
+        "anpd-iades-2025": ["D03"],
         "crc-pr-quadrix-2022": ["D04"],
         "crc-sp-quadrix-2025": ["D04"]
       }
@@ -246,6 +249,14 @@
       "ordem": 27,
       "disciplinas": {
         "pc-mg-fgv-2024": ["D04"]
+      }
+    },
+    {
+      "slug": "gestao-regulacao-protecao-dados",
+      "nome": "Gestão pública, regulação e proteção de dados",
+      "ordem": 28,
+      "disciplinas": {
+        "anpd-iades-2025": ["D04"]
       }
     }
   ]
