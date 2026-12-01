@@ -34,7 +34,7 @@ require('fs').mkdirSync(S + '/shots', { recursive: true });
   await p.screenshot({ path: S+'/shots/04-painel-vazio.png', fullPage: true });
   console.log('checkbox fracos desabilitado sem histórico:', await p.locator('#fracos').isDisabled());
   await p.selectOption('#n', '5');
-  await p.getByRole('button', { name: 'Começar simulado' }).click();
+  await p.getByRole('button', { name: 'Começar simulado', exact: true }).click();
   await p.waitForURL(/\/simulado\/[^/]+$/, { timeout: 20000 });
   console.log('simulado url:', p.url().replace(/.*simulado\//,'/simulado/'));
 

@@ -31,7 +31,7 @@ const confere = (ok, msg) => { console.log((ok ? 'ok   ' : 'FALHA') + ' ' + msg)
     await p.goto(U + '/painel?c=crc-pr-quadrix-2022', { waitUntil: 'networkidle' });
     confere(/Analista Contábil/.test(await p.locator('#sec-concurso').innerText()) && /Conselhos profissionais/i.test(await p.locator('#sec-concurso').locator('xpath=..').innerText()), `${esquema} painel do CRC mostra a área e o cargo`);
     await p.selectOption('#n', '5');
-    await p.getByRole('button', { name: 'Começar simulado' }).click();
+    await p.getByRole('button', { name: 'Começar simulado', exact: true }).click();
     await p.waitForURL(/\/simulado\/[^/]+$/);
     await p.waitForSelector('.enunciado');
 
@@ -76,7 +76,7 @@ const confere = (ok, msg) => { console.log((ok ? 'ok   ' : 'FALHA') + ' ' + msg)
     const pm = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, colorScheme: esquema })).newPage();
     await pm.goto(U + '/painel?c=crc-pr-quadrix-2022', { waitUntil: 'networkidle' });
     await pm.selectOption('#n', '5');
-    await pm.getByRole('button', { name: 'Começar simulado' }).click();
+    await pm.getByRole('button', { name: 'Começar simulado', exact: true }).click();
     await pm.waitForURL(/\/simulado\/[^/]+$/);
     await pm.waitForSelector('.enunciado');
     confere(await pm.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), `${esquema} prova Certo/Errado sem rolagem horizontal (celular)`);

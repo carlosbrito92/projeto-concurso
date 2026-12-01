@@ -93,7 +93,8 @@ hr { border: 0; border-top: 1px dashed var(--linha); margin: var(--e6) 0; }
 :focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
 .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .pular { position: absolute; left: var(--e2); top: -100px; z-index: 10; background: var(--primario); color: var(--primario-texto); padding: var(--e2) var(--e3); }
-.pular:focus { top: var(--e2); }
+/* só com foco de teclado: o Next foca o 1º elemento da página ao navegar (clique na marca) e não deve mostrar o link */
+.pular:focus-visible { top: var(--e2); }
 
 /* ---- estrutura ---- */
 .envoltorio { max-width: 1120px; margin: 0 auto; padding: 0 var(--e4); }

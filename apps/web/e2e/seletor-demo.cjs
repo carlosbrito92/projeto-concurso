@@ -71,7 +71,7 @@ const confere = (ok, msg) => { console.log((ok ? 'ok   ' : 'FALHA') + ' ' + msg)
     confere(/\(x\)/.test(await p.locator('.catalogo-item[aria-current=page]').innerText()) && /Analista Judiciário/.test(await p.locator('.catalogo-item[aria-current=page]').innerText()), `${esquema} o novo selecionado é o marcado`);
     await p.locator('details.catalogo > summary').click();
     await p.selectOption('#n', '5');
-    await p.getByRole('button', { name: 'Começar simulado' }).click();
+    await p.getByRole('button', { name: 'Começar simulado', exact: true }).click();
     await p.waitForURL(/\/simulado\/[^/]+$/);
     await p.waitForSelector('.enunciado');
     confere(true, `${esquema} simulado criado no concurso de outra área`);
