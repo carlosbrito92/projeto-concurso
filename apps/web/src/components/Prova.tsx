@@ -7,6 +7,7 @@ import { Relogio } from "@/lib/relogio";
 import type { SimuladoParaTela } from "@/lib/tipos";
 import { Aviso } from "./Aviso";
 import { Barra } from "./Barra";
+import { Decodificar } from "./Decodificar";
 import { ReportarProblema } from "./ReportarProblema";
 import { Spinner } from "./Spinner";
 import { Toast } from "./Toast";
@@ -278,7 +279,10 @@ export function Prova({ simulado, erroAoFinalizar }: { simulado: SimuladoParaTel
           <small className="suave">Preenchido: respondida. Com ? : marcada como chute.</small>
           <hr style={{ margin: "var(--e3) 0" }} />
           {!confirmando ? (
-            <button type="button" className="btn btn-primario" onClick={() => setConfirmando(true)}>Finalizar simulado</button>
+            <button type="button" className="btn btn-primario" onClick={() => setConfirmando(true)}>
+              {/* na última questão o rótulo decodifica uma vez (o `key` reinicia o efeito ao chegar) e chama a atenção para o fim */}
+              {idx === total - 1 ? <Decodificar key="fim" texto="Finalizar simulado" duracao={450} /> : "Finalizar simulado"}
+            </button>
           ) : (
             <div className="pilha-p" role="alertdialog" aria-labelledby="conf-titulo">
               <strong id="conf-titulo">Finalizar agora?</strong>

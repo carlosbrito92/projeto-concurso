@@ -4,12 +4,14 @@ import { useFormStatus } from "react-dom";
 import { criarSimuladoAction } from "@/app/(app)/actions";
 import type { EstadoForm } from "@/app/(app)/actions";
 import { Spinner } from "./Spinner";
+import { useEnvio } from "./useEnvio";
 
-function Enviar() {
+function Enviar({ enviando }: { enviando: boolean }) {
   const { pending } = useFormStatus();
+  const carregando = pending || enviando;
   return (
-    <button type="submit" className="btn btn-primario" disabled={pending} aria-disabled={pending} data-carregando={pending}>
-      {pending ? (<><Spinner /> Montando o simulado...</>) : "Começar simulado"}
+    <button type="submit" className="btn btn-primario" disabled={carregando} aria-disabled={carregando} data-carregando={carregando}>
+      {carregando ? (<><Spinner /> Montando o simulado...</>) : "Começar simulado"}
     </button>
   );
 }
@@ -20,8 +22,9 @@ function Enviar() {
  */
 export function FormNovoSimulado({ concursoSlug, materias, disciplinas, temHistorico }: { concursoSlug: string; materias: Array<{ slug: string; nome: string }>; disciplinas: Array<{ id: string; nome: string }>; temHistorico: boolean }) {
   const [estado, acao] = useActionState<EstadoForm, FormData>(criarSimuladoAction, { erro: null });
+  const { enviando, aoEnviar } = useEnvio(estado);
   return (
-    <form action={acao} className="pilha" aria-describedby={estado.erro ? "erro-form" : undefined}>
+    <form action={acao} onSubmit={aoEnviar} className="pilha" aria-describedby={estado.erro ? "erro-form" : undefined}>
       <input type="hidden" name="concurso" value={concursoSlug} />
       <div className="grade">
         <div className="campo col-6">
@@ -56,7 +59,7 @@ export function FormNovoSimulado({ concursoSlug, materias, disciplinas, temHisto
         </div>
       </div>
       {estado.erro && <div id="erro-form" className="erro-campo" role="alert">{estado.erro}</div>}
-      <div><Enviar /></div>
+      <div className="linha"><Enviar enviando={enviando} /><span role="status" aria-live="polite">{enviando && <small>Montando o simulado, aguarde...</small>}</span></div>
     </form>
   );
 }
