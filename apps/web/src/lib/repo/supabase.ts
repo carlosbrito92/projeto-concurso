@@ -1,7 +1,9 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { letraCorreta, paraCliente } from "@concurso/engine";
+import { letraCorreta, motivoDeExclusao, paraCliente } from "@concurso/engine";
+import { agregarCatalogo } from "../filtro-simulado.ts";
+import { formatoDa, nomesDeMaterias } from "../simulado-materia.ts";
 import type { Edital, ItemCliente, ItemSimulado, Letra, Questao, Relatorio, Resposta, Sessao, Simulado } from "@concurso/engine";
 import { exigir } from "../ambiente.ts";
 import { avisosDeVersao } from "../selo.ts";
@@ -173,6 +175,37 @@ export function criarRepoSupabase(getToken: () => Promise<string | null>): Repos
       return qs.map((q) => linhaParaQuestao(q, porId.get(q.id) ?? null));
     },
 
+    async catalogoQuestoes(politica) {
+      // Só as colunas que a elegibilidade e o filtro usam: sem enunciado, alternativas nem gabarito (só se há gabarito).
+      const adm = a();
+      const [qs, gs, cs] = await Promise.all([
+        todas((de, ate) => adm.from("questao").select("id,concurso_slug,tipo,disciplina_ids,disciplina_nome,banca,ano,anulada,status,direitos_status,revisao_status,pendencias").order("id").range(de, ate), "catálogo"),
+        todas((de, ate) => adm.from("questao_gabarito").select("questao_id,correta").order("questao_id").range(de, ate), "catálogo (gabaritos)"),
+        adm.from("concurso").select("slug,banca,ano"),
+      ]);
+      const comGabarito = new Map(gs.map((g) => [g.questao_id, g.correta]));
+      const concurso = new Map((ok(cs, "catálogo (concursos)") ?? []).map((c) => [c.slug, c]));
+      const linhas = [];
+      for (const q of qs) {
+        const correta = comGabarito.get(q.id);
+        const stub = {
+          id: q.id, tipo: q.tipo, anulada: q.anulada, status: q.status, pendencias: q.pendencias,
+          direitos: { status: q.direitos_status }, revisao: { status: q.revisao_status },
+          ...(correta !== null && correta !== undefined ? { correta } : {}),
+        } as unknown as Questao;
+        if (motivoDeExclusao(stub, politica) !== null) continue;
+        const c = concurso.get(q.concurso_slug);
+        linhas.push({
+          concurso: q.concurso_slug,
+          banca: q.banca ?? c?.banca ?? "",
+          ano: q.ano ?? c?.ano ?? 0,
+          formato: formatoDa(stub),
+          chave: q.disciplina_ids.length > 0 ? q.disciplina_ids.join("+") : q.disciplina_nome,
+        });
+      }
+      return agregarCatalogo(linhas);
+    },
+
     async vistasDoUsuario(_usuarioId, slug) {
       const cli = u(); // RLS: só os simulados do próprio aluno
       let consulta = cli.from("simulado").select("id");
@@ -201,7 +234,7 @@ export function criarRepoSupabase(getToken: () => Promise<string | null>): Repos
 
     async listarSimulados(_usuarioId, slug): Promise<SimuladoResumo[]> {
       const cli = u();
-      let q = cli.from("simulado").select("id,concurso_slug,materia_slug,status,modo,criado_em,finalizado_em").order("criado_em", { ascending: false }).limit(100);
+      let q = cli.from("simulado").select("id,concurso_slug,materia_slug,status,modo,criado_em,finalizado_em,config").order("criado_em", { ascending: false }).limit(100);
       if (slug) q = q.eq("concurso_slug", slug);
       const sims = ok(await q, "simulados") ?? [];
       if (sims.length === 0) return [];
@@ -218,7 +251,7 @@ export function criarRepoSupabase(getToken: () => Promise<string | null>): Repos
         const rs = ok(await cli.from("resposta").select("simulado_id,letra").in("simulado_id", abertos).limit(10000), "respondidas") ?? [];
         for (const r of rs) if (r.letra !== null) respondidas.set(r.simulado_id, (respondidas.get(r.simulado_id) ?? 0) + 1);
       }
-      return sims.map((s) => ({ id: s.id, concursoSlug: s.concurso_slug, materiaSlug: s.materia_slug, status: s.status as StatusSimulado, modo: s.modo, criadoEm: s.criado_em, finalizadoEm: s.finalizado_em, total: total.get(s.id) ?? 0, acertos: acertos.get(s.id) ?? null, ...(s.status === "em_andamento" ? { respondidas: respondidas.get(s.id) ?? 0 } : {}) }));
+      return sims.map((s) => ({ id: s.id, concursoSlug: s.concurso_slug, materiaSlug: s.materia_slug, status: s.status as StatusSimulado, modo: s.modo, criadoEm: s.criado_em, finalizadoEm: s.finalizado_em, total: total.get(s.id) ?? 0, acertos: acertos.get(s.id) ?? null, ...(s.modo === "materia" ? { materiasNomes: nomesDeMaterias((s.config ?? {}) as Record<string, unknown>) } : {}), ...(s.status === "em_andamento" ? { respondidas: respondidas.get(s.id) ?? 0 } : {}) }));
     },
 
     async obterSimuladoParaProva(_usuarioId, id): Promise<SimuladoParaProva | null> {

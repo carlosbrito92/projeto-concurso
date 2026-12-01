@@ -1,0 +1,195 @@
+"use client";
+import { useActionState, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useFormStatus } from "react-dom";
+import { criarSimuladoMateriaAction } from "@/app/(app)/actions";
+import type { EstadoForm } from "@/app/(app)/actions";
+import { contagemPorBanca, contagemPorConcurso, contagemPorMateria, totalDisponivel, totalNoOutroFormato } from "@/lib/filtro-simulado";
+import type { FiltroSimulado, LinhaCatalogo } from "@/lib/filtro-simulado";
+import { FORMATOS, ROTULO_FORMATO } from "@/lib/simulado-materia";
+import type { FormatoSimulado } from "@/lib/simulado-materia";
+import type { MateriaGeral } from "@/lib/tipos";
+import { Spinner } from "./Spinner";
+
+export interface GrupoOpcao {
+  slug: string;
+  nome: string;
+  /** Slugs das matérias do grupo que existem no catálogo. */
+  materias: string[];
+}
+
+export interface ConcursoOpcao {
+  slug: string;
+  rotulo: string;
+  banca: string;
+  ano: number;
+}
+
+function Enviar({ desabilitado }: { desabilitado: boolean }) {
+  const { pending } = useFormStatus();
+  const off = pending || desabilitado;
+  // Botão secundário: o primário da tela é "Começar simulado" do concurso.
+  return (
+    <button type="submit" className="btn" disabled={off} aria-disabled={off} data-carregando={pending}>
+      {pending ? (<><Spinner /> Montando o simulado...</>) : "Começar este simulado"}
+    </button>
+  );
+}
+
+/** Caixa que marca/desmarca um grupo inteiro; fica "parcial" quando só parte das matérias está marcada. */
+function CaixaGrupo({ id, marcadas, total, onChange, children }: { id: string; marcadas: number; total: number; onChange: (v: boolean) => void; children: React.ReactNode }) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = marcadas > 0 && marcadas < total;
+  }, [marcadas, total]);
+  return (
+    <div className="marcador">
+      <input ref={ref} type="checkbox" id={id} checked={total > 0 && marcadas === total} disabled={total === 0} onChange={(e) => onChange(e.target.checked)} />
+      <label htmlFor={id}>{children}</label>
+    </div>
+  );
+}
+
+/**
+ * Montar simulado por banca e matérias, de vários concursos. As matérias vêm agrupadas por disciplina (Português, Direito...)
+ * e cada linha mostra quantas questões existem com os filtros atuais; os números mudam na hora. Múltipla escolha e
+ * Certo/Errado não se misturam (regras de nota diferentes): o formato é uma escolha, e a tela avisa quando está vazio.
+ */
+export function FormMontarSimulado({ materias, grupos, concursos, catalogo }: { materias: MateriaGeral[]; grupos: GrupoOpcao[]; concursos: ConcursoOpcao[]; catalogo: LinhaCatalogo[] }) {
+  const id = useId();
+  const [estado, acao] = useActionState<EstadoForm, FormData>(criarSimuladoMateriaAction, { erro: null });
+  const [formato, setFormato] = useState<FormatoSimulado>("multipla");
+  const [ano, setAno] = useState("");
+  const [bancas, setBancas] = useState<string[]>([]);
+  const [marcadosConcursos, setMarcadosConcursos] = useState<string[]>(() => concursos.map((c) => c.slug));
+  const [sel, setSel] = useState<string[]>([]);
+
+  const todosConcursos = marcadosConcursos.length === concursos.length;
+  const filtro: FiltroSimulado = useMemo(
+    () => ({ formato, bancas, concursos: todosConcursos ? [] : marcadosConcursos, anoMinimo: ano ? Number(ano) : null }),
+    [formato, bancas, todosConcursos, marcadosConcursos, ano],
+  );
+  const porSlug = useMemo(() => new Map(materias.map((m) => [m.slug, m])), [materias]);
+  const selecionadas = useMemo(() => sel.map((s) => porSlug.get(s)).filter((m): m is MateriaGeral => !!m), [sel, porSlug]);
+
+  const nMateria = useMemo(() => contagemPorMateria(catalogo, materias, filtro), [catalogo, materias, filtro]);
+  const nBanca = useMemo(() => contagemPorBanca(catalogo, selecionadas.length > 0 ? selecionadas : materias, filtro), [catalogo, selecionadas, materias, filtro]);
+  const nConcurso = useMemo(() => contagemPorConcurso(catalogo, selecionadas.length > 0 ? selecionadas : materias, filtro), [catalogo, selecionadas, materias, filtro]);
+  const total = useMemo(() => totalDisponivel(catalogo, selecionadas, filtro), [catalogo, selecionadas, filtro]);
+  const outro = useMemo(() => totalNoOutroFormato(catalogo, selecionadas, filtro), [catalogo, selecionadas, filtro]);
+
+  const nomesBancas = useMemo(() => [...new Set(concursos.map((c) => c.banca))].sort((a, b) => a.localeCompare(b, "pt-BR")), [concursos]);
+  const anos = useMemo(() => [...new Set(concursos.map((c) => c.ano))].sort((a, b) => a - b), [concursos]);
+
+  const alternar = (lista: string[], valor: string, ligado: boolean) => (ligado ? [...new Set([...lista, valor])] : lista.filter((x) => x !== valor));
+  const marcaveis = (g: GrupoOpcao) => g.materias.filter((s) => (nMateria[s] ?? 0) > 0 || sel.includes(s));
+
+  const semMateria = selecionadas.length === 0;
+  const vazio = !semMateria && total === 0;
+
+  return (
+    <form action={acao} className="pilha" aria-describedby={estado.erro ? `${id}-erro` : undefined}>
+      <input type="hidden" name="concursosListados" value="1" />
+
+      <fieldset className="pilha-p" style={{ border: 0, padding: 0, margin: 0 }}>
+        <legend className="rotulo" style={{ margin: 0 }}>1. Banca <span className="suave">(vazio = todas)</span></legend>
+        <div className="linha">
+          {nomesBancas.map((b) => (
+            <div key={b} className="marcador">
+              <input type="checkbox" id={`${id}-b-${b}`} name="bancas" value={b} checked={bancas.includes(b)} onChange={(e) => setBancas((l) => alternar(l, b, e.target.checked))} />
+              <label htmlFor={`${id}-b-${b}`}>{b} <small>({nBanca[b] ?? 0})</small></label>
+            </div>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset className="pilha-p" style={{ border: 0, padding: 0, margin: 0 }}>
+        <legend className="rotulo" style={{ margin: 0 }}>2. Matérias, por disciplina</legend>
+        {grupos.map((g) => {
+          const marcadas = g.materias.filter((s) => sel.includes(s)).length;
+          const ativas = marcaveis(g);
+          return (
+            <details key={g.slug} className="catalogo" open={marcadas > 0 || undefined}>
+              <summary>{g.nome} <small className="suave">({marcadas} de {g.materias.length} marcadas)</small></summary>
+              <div className="pilha-p" style={{ marginTop: "var(--e3)" }}>
+                {g.materias.length > 1 && (
+                  <CaixaGrupo
+                    id={`${id}-g-${g.slug}`}
+                    marcadas={g.materias.filter((s) => sel.includes(s)).length}
+                    total={ativas.length}
+                    onChange={(v) => setSel((l) => (v ? [...new Set([...l, ...ativas])] : l.filter((s) => !g.materias.includes(s))))}
+                  >
+                    <strong>Todas de {g.nome}</strong>
+                  </CaixaGrupo>
+                )}
+                {g.materias.map((s) => {
+                  const m = porSlug.get(s);
+                  if (!m) return null;
+                  const n = nMateria[s] ?? 0;
+                  return (
+                    <div key={s} className="marcador">
+                      <input type="checkbox" id={`${id}-m-${s}`} name="materias" value={s} checked={sel.includes(s)} disabled={n === 0 && !sel.includes(s)} onChange={(e) => setSel((l) => alternar(l, s, e.target.checked))} />
+                      <label htmlFor={`${id}-m-${s}`}>{m.nome} <small>({n} {n === 1 ? "questão" : "questões"})</small></label>
+                    </div>
+                  );
+                })}
+              </div>
+            </details>
+          );
+        })}
+      </fieldset>
+
+      <div className="grade">
+        <div className="campo col-4">
+          <label htmlFor={`${id}-formato`}>Formato</label>
+          <select id={`${id}-formato`} name="formato" value={formato} onChange={(e) => setFormato(e.target.value as FormatoSimulado)}>
+            {FORMATOS.map((f) => <option key={f} value={f}>{ROTULO_FORMATO[f]}</option>)}
+          </select>
+        </div>
+        <div className="campo col-4">
+          <label htmlFor={`${id}-n`}>Quantas questões</label>
+          <select id={`${id}-n`} name="n" defaultValue="10">
+            {[5, 10, 20, 30, 50].map((n) => <option key={n} value={n}>{n} questões</option>)}
+          </select>
+        </div>
+        <div className="campo col-4">
+          <label htmlFor={`${id}-ano`}>Provas a partir de</label>
+          <select id={`${id}-ano`} name="ano" value={ano} onChange={(e) => setAno(e.target.value)}>
+            <option value="">Qualquer ano</option>
+            {anos.map((a) => <option key={a} value={a}>{a}</option>)}
+          </select>
+        </div>
+      </div>
+
+      <details className="catalogo">
+        <summary>Concursos ({marcadosConcursos.length} de {concursos.length})</summary>
+        <div className="pilha-p" style={{ marginTop: "var(--e3)" }}>
+          {concursos.map((c) => (
+            <div key={c.slug} className="marcador">
+              <input type="checkbox" id={`${id}-c-${c.slug}`} name="concursos" value={c.slug} checked={marcadosConcursos.includes(c.slug)} onChange={(e) => setMarcadosConcursos((l) => alternar(l, c.slug, e.target.checked))} />
+              <label htmlFor={`${id}-c-${c.slug}`}>{c.rotulo} <small>({nConcurso[c.slug] ?? 0})</small></label>
+            </div>
+          ))}
+        </div>
+      </details>
+
+      <div role="status" aria-live="polite">
+        {semMateria ? (
+          <p className="suave" style={{ margin: 0 }}>Marque pelo menos uma matéria para ver quantas questões há.</p>
+        ) : vazio ? (
+          <p style={{ margin: 0 }}>
+            <strong>[!] Nenhuma questão</strong> de {selecionadas.map((m) => m.nome).join(", ")} em {ROTULO_FORMATO[formato].toLowerCase()} com esses filtros.
+            {outro.total > 0 ? ` Há ${outro.total} em ${ROTULO_FORMATO[outro.formato].toLowerCase()}: troque o formato.` : " Tente outra banca, concurso ou ano."}
+          </p>
+        ) : (
+          <p style={{ margin: 0 }}><strong>{total} {total === 1 ? "questão disponível" : "questões disponíveis"}</strong> em {selecionadas.length} {selecionadas.length === 1 ? "matéria" : "matérias"}. As questões se espalham entre os concursos marcados.</p>
+        )}
+      </div>
+
+      {estado.erro && <div id={`${id}-erro`} className="erro-campo" role="alert">{estado.erro}</div>}
+      <div className="linha">
+        <Enviar desabilitado={semMateria || vazio} />
+        <small className="suave">O relatório deste simulado fica separado do panorama de cada concurso.</small>
+      </div>
+    </form>
+  );
+}

@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { FormNovoSimulado } from "@/components/FormNovoSimulado";
-import { FormSimuladoMateria } from "@/components/FormSimuladoMateria";
+import { FormMontarSimulado } from "@/components/FormMontarSimulado";
 import { Barra } from "@/components/Barra";
 import { Aviso } from "@/components/Aviso";
 import { SeletorConcurso } from "@/components/SeletorConcurso";
 import { nomeDaArea } from "@/lib/areas";
 import { usuarioAtualId } from "@/lib/auth";
-import { usandoPoliticaDeTeste } from "@/lib/ambiente";
+import { politicaQuestoes, usandoPoliticaDeTeste } from "@/lib/ambiente";
+import { catalogoCacheado } from "@/lib/catalogo-cache";
+import { GRUPOS_MATERIAS, materiasSemGrupo } from "@/lib/grupos-materias";
 import { dataCurta, pct, rotuloNivel } from "@/lib/formatar";
 import { repoAtual } from "@/lib/repo/index";
 import { simuladosParaRetomar } from "@/lib/retomar";
@@ -30,23 +32,32 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
     );
   }
   const atual = concursos.find((x) => x.slug === c) ?? concursos[0]!;
-  const [edital, materias, todasMaterias, simulados, recentes, pan] = await Promise.all([
+  const [edital, materias, todasMaterias, simulados, recentes, pan, catalogo] = await Promise.all([
     repo.obterEdital(atual.slug), repo.materiasDoConcurso(atual.slug), repo.listarMaterias(), repo.listarSimulados(usuario, atual.slug), repo.listarSimulados(usuario), panorama(repo, usuario, atual.slug),
+    catalogoCacheado(repo, politicaQuestoes()),
   ]);
   // Simulados por matéria (sem concurso), entre os mais recentes do aluno.
   const porMateria = recentes.filter((s) => s.concursoSlug === null);
   const nomeMateria = new Map(todasMaterias.map((m) => [m.slug, m.nome]));
   const existentes = new Set(concursos.map((x) => x.slug));
+  // Matérias que algum concurso cadastrado cobra, com as ligações só dos concursos que existem, e agrupadas por disciplina.
   const materiasOpcoes = todasMaterias
-    .map((m) => ({ slug: m.slug, nome: m.nome, concursos: Object.keys(m.concursos).filter((s) => existentes.has(s)) }))
-    .filter((m) => m.concursos.length > 0);
+    .map((m) => ({ ...m, concursos: Object.fromEntries(Object.entries(m.concursos).filter(([s]) => existentes.has(s))) }))
+    .filter((m) => Object.keys(m.concursos).length > 0);
+  const slugsOpcoes = materiasOpcoes.map((m) => m.slug);
+  const semGrupo = materiasSemGrupo(slugsOpcoes);
+  const grupos = [
+    ...GRUPOS_MATERIAS.map((g) => ({ slug: g.slug, nome: g.nome, materias: g.materias.filter((s) => slugsOpcoes.includes(s)) })),
+    ...(semGrupo.length > 0 ? [{ slug: "outras", nome: "Outras matérias", materias: semGrupo }] : []),
+  ].filter((g) => g.materias.length > 0);
   const temHistorico = simulados.some((s) => s.status === "finalizado");
   // Simulados pausados (em andamento) de qualquer concurso ou matéria, para retomar com um toque.
   const retomar = simuladosParaRetomar(recentes);
-  const rotuloRetomada = (r: { concursoSlug: string | null; materiaSlug: string | null }) => {
+  const rotuloRetomada = (r: { concursoSlug: string | null; materiaSlug: string | null; materiasNomes: string[] }) => {
     const c = r.concursoSlug ? concursos.find((x) => x.slug === r.concursoSlug) : null;
     if (c) return `${c.orgao} (${c.uf}), ${c.banca} ${c.ano}`;
-    return `Matéria: ${(r.materiaSlug && nomeMateria.get(r.materiaSlug)) ?? "vários concursos"}`;
+    const nomes = r.materiasNomes.length > 0 ? r.materiasNomes : [(r.materiaSlug && nomeMateria.get(r.materiaSlug)) || "vários concursos"];
+    return `${nomes.length > 1 ? "Matérias" : "Matéria"}: ${nomes.join(", ")}`;
   };
 
   return (
@@ -120,10 +131,12 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
 
       {materiasOpcoes.length > 0 && (
         <section className="painel pilha-p" aria-labelledby="sec-materia">
-          <h2 id="sec-materia" className="titulo-sec">Simulado por matéria, de vários concursos</h2>
-          <FormSimuladoMateria
+          <h2 id="sec-materia" className="titulo-sec">Montar por banca e matérias, de vários concursos</h2>
+          <FormMontarSimulado
             materias={materiasOpcoes}
+            grupos={grupos}
             concursos={concursos.map((x) => ({ slug: x.slug, rotulo: `${x.orgao} (${x.uf}), ${x.banca} ${x.ano}`, banca: x.banca, ano: x.ano }))}
+            catalogo={catalogo}
           />
           {porMateria.length > 0 && (
             <div style={{ overflowX: "auto" }}>
@@ -134,7 +147,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
                   {porMateria.map((s) => (
                     <tr key={s.id}>
                       <td>{dataCurta(s.criadoEm)}</td>
-                      <td>{(s.materiaSlug && nomeMateria.get(s.materiaSlug)) ?? "Matéria"}</td>
+                      <td>{s.materiasNomes && s.materiasNomes.length > 0 ? s.materiasNomes.join(", ") : ((s.materiaSlug && nomeMateria.get(s.materiaSlug)) ?? "Matéria")}</td>
                       <td>{s.acertos === null ? "n/d" : `${s.acertos}/${s.total}`}</td>
                       <td>{s.status === "finalizado" ? "finalizado" : s.status === "em_andamento" ? "em andamento" : "abandonado"}</td>
                       <td>{s.status === "finalizado" ? <Link href={`/simulado/${s.id}/resultado`}>Ver resultado</Link> : s.status === "em_andamento" ? <Link href={`/simulado/${s.id}`}>Continuar</Link> : null}</td>

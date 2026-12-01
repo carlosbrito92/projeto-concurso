@@ -5,7 +5,9 @@ import type { MateriaJson } from "../materias.ts";
 import { ErroDeNegocio, LIMITE_REPORTES_DIA } from "../tipos.ts";
 import type { ConteudoQuestao, CorrecaoPosterior, ReporteAluno, StatusReporte, ConcursoResumo, FiltroQuestoesAdmin, RegistroAlteracao, TipoRegistro, MotivoReporte, QuestaoAdmin, Repositorio, ReporteAdmin, ResolucaoReporte, RespostaEntrada, RespostaSalva, ResultadoGravacao, SimuladoCompleto, SimuladoParaProva, SimuladoResumo, StatusSimulado } from "../tipos.ts";
 import { TAMANHO_PAGINA_ADMIN } from "../tipos.ts";
-import { paraCliente } from "@concurso/engine";
+import { chaveDisciplina, motivoDeExclusao, paraCliente } from "@concurso/engine";
+import { agregarCatalogo } from "../filtro-simulado.ts";
+import { formatoDa, nomesDeMaterias } from "../simulado-materia.ts";
 
 interface Reg {
   usuarioId: string;
@@ -151,6 +153,14 @@ export function criarRepoMemoria(dados: DadosMemoria, agora: () => Date = () => 
     async carregarPool(slug) {
       return structuredClone(achar(slug)?.pool ?? []);
     },
+    async catalogoQuestoes(politica) {
+      const linhas = dados.concursos.flatMap((c) =>
+        c.pool
+          .filter((q) => motivoDeExclusao(q, politica) === null)
+          .map((q) => ({ concurso: c.resumo.slug, banca: q.concurso?.banca ?? c.resumo.banca, ano: q.concurso?.ano ?? c.resumo.ano, formato: formatoDa(q), chave: chaveDisciplina(q) })),
+      );
+      return agregarCatalogo(linhas);
+    },
     async vistasDoUsuario(usuarioId, slug) {
       const v: Record<string, number> = {};
       for (const r of simulados.values()) {
@@ -176,6 +186,7 @@ export function criarRepoMemoria(dados: DadosMemoria, agora: () => Date = () => 
           id, concursoSlug: r.concursoSlug, materiaSlug: r.materiaSlug, status: r.status, modo: r.modo, criadoEm: r.criadoEm, finalizadoEm: r.finalizadoEm,
           total: r.simulado.itens.length, acertos: r.relatorio ? r.relatorio.resumo.acertos : null,
           respondidas: [...r.respostas.values()].filter((x) => x.letra !== null).length,
+          ...(r.modo === "materia" ? { materiasNomes: nomesDeMaterias(r.config) } : {}),
         }))
         .sort((a, b) => (a.criadoEm < b.criadoEm ? 1 : -1));
     },
