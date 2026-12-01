@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { apagarModeloAction, criarSimuladoMateriaAction, salvarModeloAction } from "@/app/(app)/actions";
 import type { EstadoForm, EstadoModelo } from "@/app/(app)/actions";
@@ -21,12 +21,13 @@ export function CamposDoModelo({ c }: { c: ConfigModelo }) {
   );
 }
 
-function Comecar({ desabilitado }: { desabilitado: boolean }) {
+function Comecar({ desabilitado, enviando }: { desabilitado: boolean; enviando: boolean }) {
   const { pending } = useFormStatus();
-  const off = pending || desabilitado;
+  const carregando = pending || enviando;
+  const off = carregando || desabilitado;
   return (
-    <button type="submit" className="btn" disabled={off} aria-disabled={off} data-carregando={pending}>
-      {pending ? (<><Spinner /> Montando...</>) : "Começar"}
+    <button type="submit" className="btn" disabled={off} aria-disabled={off} data-carregando={carregando}>
+      {carregando ? (<><Spinner /> Montando...</>) : "Começar"}
     </button>
   );
 }
@@ -54,6 +55,10 @@ export function ListaModelos({ modelos, nomeMateria, materiasExistentes, concurs
   const [estadoIniciar, iniciar] = useActionState<EstadoForm, FormData>(criarSimuladoMateriaAction, { erro: null });
   const [estadoApagar, apagar] = useActionState<EstadoModelo, FormData>(apagarModeloAction, { ok: null, erro: null });
   const [confirmando, setConfirmando] = useState<string | null>(null);
+  const [iniciando, setIniciando] = useState<string | null>(null); // modelo cujo simulado está sendo montado (até a página mudar)
+  useEffect(() => {
+    setIniciando(null); // erro devolvido pela ação libera os botões
+  }, [estadoIniciar]);
 
   if (modelos.length === 0) return null;
   return (
@@ -72,9 +77,9 @@ export function ListaModelos({ modelos, nomeMateria, materiasExistentes, concurs
                 {!aj.usavel && <><br /><small>[!] Nenhuma das matérias deste modelo existe mais. Apague-o e salve outro.</small></>}
               </div>
               <div className="linha" style={{ gap: "var(--e2)" }}>
-                <form action={iniciar}>
+                <form action={iniciar} onSubmit={(e) => { if (iniciando) e.preventDefault(); else setIniciando(m.id); }}>
                   <CamposDoModelo c={aj.config} />
-                  <Comecar desabilitado={!aj.usavel} />
+                  <Comecar desabilitado={!aj.usavel || (iniciando !== null && iniciando !== m.id)} enviando={iniciando === m.id} />
                 </form>
                 <button type="button" className="btn btn-fantasma" disabled={!aj.usavel} aria-disabled={!aj.usavel} onClick={() => onAjustar(aj.config)} aria-label={`Ajustar os filtros do modelo ${m.nome}`}>Ajustar</button>
                 {confirmando === m.id ? (
@@ -92,6 +97,7 @@ export function ListaModelos({ modelos, nomeMateria, materiasExistentes, concurs
         })}
       </ul>
       <div role="status" aria-live="polite">
+        {iniciando && <small>Montando o simulado, aguarde...</small>}
         {estadoApagar.ok && <small>{estadoApagar.ok}</small>}
       </div>
       {(estadoIniciar.erro || estadoApagar.erro) && <div className="erro-campo" role="alert">{estadoIniciar.erro ?? estadoApagar.erro}</div>}

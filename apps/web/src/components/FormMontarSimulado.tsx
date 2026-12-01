@@ -10,6 +10,7 @@ import type { FormatoSimulado } from "@/lib/simulado-materia";
 import type { ConfigModelo, ModeloSalvo } from "@/lib/modelos";
 import type { MateriaGeral } from "@/lib/tipos";
 import { ListaModelos, SalvarModelo } from "./ModelosSimulado";
+import { useEnvio } from "./useEnvio";
 import { Spinner } from "./Spinner";
 
 export interface GrupoOpcao {
@@ -26,13 +27,14 @@ export interface ConcursoOpcao {
   ano: number;
 }
 
-function Enviar({ desabilitado }: { desabilitado: boolean }) {
+function Enviar({ desabilitado, enviando }: { desabilitado: boolean; enviando: boolean }) {
   const { pending } = useFormStatus();
-  const off = pending || desabilitado;
+  const carregando = pending || enviando;
+  const off = carregando || desabilitado;
   // Botão secundário: o primário da tela é "Começar simulado" do concurso.
   return (
-    <button type="submit" className="btn" disabled={off} aria-disabled={off} data-carregando={pending}>
-      {pending ? (<><Spinner /> Montando o simulado...</>) : "Começar este simulado"}
+    <button type="submit" className="btn" disabled={off} aria-disabled={off} data-carregando={carregando}>
+      {carregando ? (<><Spinner /> Montando o simulado...</>) : "Começar este simulado"}
     </button>
   );
 }
@@ -59,6 +61,7 @@ function CaixaGrupo({ id, marcadas, total, onChange, children }: { id: string; m
 export function FormMontarSimulado({ materias, grupos, concursos, catalogo, modelos }: { materias: MateriaGeral[]; grupos: GrupoOpcao[]; concursos: ConcursoOpcao[]; catalogo: LinhaCatalogo[]; modelos: ModeloSalvo[] }) {
   const id = useId();
   const [estado, acao] = useActionState<EstadoForm, FormData>(criarSimuladoMateriaAction, { erro: null });
+  const { enviando, aoEnviar } = useEnvio(estado);
   const [formato, setFormato] = useState<FormatoSimulado>("multipla");
   const [ano, setAno] = useState("");
   const [bancas, setBancas] = useState<string[]>([]);
@@ -78,6 +81,16 @@ export function FormMontarSimulado({ materias, grupos, concursos, catalogo, mode
   const nMateria = useMemo(() => contagemPorMateria(catalogo, materias, filtro), [catalogo, materias, filtro]);
   const nBanca = useMemo(() => contagemPorBanca(catalogo, selecionadas.length > 0 ? selecionadas : materias, filtro), [catalogo, selecionadas, materias, filtro]);
   const nConcurso = useMemo(() => contagemPorConcurso(catalogo, selecionadas.length > 0 ? selecionadas : materias, filtro), [catalogo, selecionadas, materias, filtro]);
+  // Os mesmos números no OUTRO formato: quando algo zera por causa do formato (ex.: CRC é Certo ou Errado e o padrão é múltipla
+  // escolha), a tela diz onde estão as questões em vez de mostrar um 0 sem explicação.
+  const outroFormato: FormatoSimulado = formato === "multipla" ? "certo_errado" : "multipla";
+  const filtroOutro = useMemo(() => ({ ...filtro, formato: outroFormato }), [filtro, outroFormato]);
+  const baseContagem = selecionadas.length > 0 ? selecionadas : materias;
+  const nMateriaO = useMemo(() => contagemPorMateria(catalogo, materias, filtroOutro), [catalogo, materias, filtroOutro]);
+  const nBancaO = useMemo(() => contagemPorBanca(catalogo, baseContagem, filtroOutro), [catalogo, baseContagem, filtroOutro]);
+  const nConcursoO = useMemo(() => contagemPorConcurso(catalogo, baseContagem, filtroOutro), [catalogo, baseContagem, filtroOutro]);
+  const rotuloOutro = ROTULO_FORMATO[outroFormato].toLowerCase();
+  const etiqueta = (n: number, o: number, unidade = "") => (n === 0 && o > 0 ? `(0${unidade} · ${o} em ${rotuloOutro})` : `(${n}${unidade})`);
   const total = useMemo(() => totalDisponivel(catalogo, selecionadas, filtro), [catalogo, selecionadas, filtro]);
   const outro = useMemo(() => totalNoOutroFormato(catalogo, selecionadas, filtro), [catalogo, selecionadas, filtro]);
 
@@ -108,7 +121,7 @@ export function FormMontarSimulado({ materias, grupos, concursos, catalogo, mode
   return (
     <div className="pilha" ref={topo}>
       <ListaModelos modelos={modelos} nomeMateria={nomeMateria} materiasExistentes={materiasExistentes} concursosExistentes={concursosExistentes} onAjustar={aplicarModelo} />
-      <form action={acao} className="pilha" aria-describedby={estado.erro ? `${id}-erro` : undefined}>
+      <form action={acao} onSubmit={aoEnviar} className="pilha" aria-describedby={estado.erro ? `${id}-erro` : undefined}>
       <input type="hidden" name="concursosListados" value="1" />
 
       <fieldset className="pilha-p" style={{ border: 0, padding: 0, margin: 0 }}>
@@ -117,7 +130,7 @@ export function FormMontarSimulado({ materias, grupos, concursos, catalogo, mode
           {nomesBancas.map((b) => (
             <div key={b} className="marcador">
               <input type="checkbox" id={`${id}-b-${b}`} name="bancas" value={b} checked={bancas.includes(b)} onChange={(e) => setBancas((l) => alternar(l, b, e.target.checked))} />
-              <label htmlFor={`${id}-b-${b}`}>{b} <small>({nBanca[b] ?? 0})</small></label>
+              <label htmlFor={`${id}-b-${b}`}>{b} <small>{etiqueta(nBanca[b] ?? 0, nBancaO[b] ?? 0)}</small></label>
             </div>
           ))}
         </div>
@@ -149,7 +162,7 @@ export function FormMontarSimulado({ materias, grupos, concursos, catalogo, mode
                   return (
                     <div key={s} className="marcador">
                       <input type="checkbox" id={`${id}-m-${s}`} name="materias" value={s} checked={sel.includes(s)} disabled={n === 0 && !sel.includes(s)} onChange={(e) => setSel((l) => alternar(l, s, e.target.checked))} />
-                      <label htmlFor={`${id}-m-${s}`}>{m.nome} <small>({n} {n === 1 ? "questão" : "questões"})</small></label>
+                      <label htmlFor={`${id}-m-${s}`}>{m.nome} <small>{etiqueta(n, nMateriaO[s] ?? 0, n === 1 ? " questão" : " questões")}</small></label>
                     </div>
                   );
                 })}
@@ -187,7 +200,7 @@ export function FormMontarSimulado({ materias, grupos, concursos, catalogo, mode
           {concursos.map((c) => (
             <div key={c.slug} className="marcador">
               <input type="checkbox" id={`${id}-c-${c.slug}`} name="concursos" value={c.slug} checked={marcadosConcursos.includes(c.slug)} onChange={(e) => setMarcadosConcursos((l) => alternar(l, c.slug, e.target.checked))} />
-              <label htmlFor={`${id}-c-${c.slug}`}>{c.rotulo} <small>({nConcurso[c.slug] ?? 0})</small></label>
+              <label htmlFor={`${id}-c-${c.slug}`}>{c.rotulo} <small>{etiqueta(nConcurso[c.slug] ?? 0, nConcursoO[c.slug] ?? 0)}</small></label>
             </div>
           ))}
         </div>
@@ -208,7 +221,8 @@ export function FormMontarSimulado({ materias, grupos, concursos, catalogo, mode
 
       {estado.erro && <div id={`${id}-erro`} className="erro-campo" role="alert">{estado.erro}</div>}
       <div className="linha">
-        <Enviar desabilitado={semMateria || vazio} />
+        <Enviar desabilitado={semMateria || vazio} enviando={enviando} />
+        <span role="status" aria-live="polite">{enviando && <small>Montando o simulado, aguarde...</small>}</span>
         <small className="suave">O relatório deste simulado fica separado do panorama de cada concurso.</small>
       </div>
       </form>
