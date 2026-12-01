@@ -16,7 +16,7 @@ export default function Inicio() {
       <Crt como="section" className="crt-faixa">
       <div className="envoltorio">
       <div className="secao pilha" aria-labelledby="hero" role="group">
-        <h1 id="hero" className="hero-titulo"><Decodificar texto="Simulados do seu edital, com o relatório do que estudar primeiro" /></h1>
+        <h1 id="hero" className="hero-titulo"><Decodificar texto="Simulados do seu edital, com o relatório do que estudar primeiro" repetirACada={30_000} /></h1>
         <p style={{ fontSize: "var(--t-lg)" }}>
           Escolha o concurso, resolva um simulado e veja em quais assuntos do edital você perde mais pontos. Cada resposta melhora o relatório.
         </p>
