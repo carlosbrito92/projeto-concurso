@@ -1,0 +1,56 @@
+# Mantém o projeto Supabase (plano gratuito) ativo.
+# O plano gratuito pausa o projeto após um período sem atividade; uma consulta
+# diária ao banco conta como atividade.
+#
+# Requer o segredo do repositório DATABASE_URL com a connection string do
+# Supabase (de preferência a do pooler, Session pooler, porta 5432), por exemplo:
+#   postgresql://postgres.<ref>:<senha>@aws-0-sa-east-1.pooler.supabase.com:5432/postgres
+#
+# Para testar: Actions > Supabase keepalive > Run workflow.
+name: Supabase keepalive
+
+on:
+  schedule:
+    - cron: "0 7 * * *" # todo dia às 04:00 (BRT, UTC-3)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-keepalive
+  cancel-in-progress: false
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Instalar cliente do Postgres
+        run: |
+          if ! command -v psql >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq postgresql-client
+          fi
+          psql --version
+
+      - name: Consultar o banco
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::Segredo DATABASE_URL não configurado em Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          # Só leitura: hora do servidor e contagem de concursos (não expõe dados).
+          for tentativa in 1 2 3; do
+            if PGCONNECT_TIMEOUT=20 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -X -q -A -t \
+                 -c "select now() as servidor, (select count(*) from public.concurso) as concursos;"; then
+              echo "Banco respondeu."
+              exit 0
+            fi
+            echo "Tentativa $tentativa falhou; nova tentativa em 15 s."
+            sleep 15
+          done
+          echo "::error::Não foi possível consultar o banco. Confira o DATABASE_URL e se o projeto não está pausado."
+          exit 1
