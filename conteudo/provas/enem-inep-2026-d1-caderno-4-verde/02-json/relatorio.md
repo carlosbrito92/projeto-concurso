@@ -36,3 +36,4 @@
 ## Conferência do gabarito com outro caderno
 
 - Caderno 3 (Branco): 95 questões casadas pelo texto; 0 com resposta diferente; 0 sem par; no caderno-base ficaram sem par: nenhuma
+- Caderno 1 (Azul): 95 questões casadas pelo texto; 0 com resposta diferente; 0 sem par; no caderno-base ficaram sem par: nenhuma

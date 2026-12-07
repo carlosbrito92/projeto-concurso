@@ -241,10 +241,10 @@ def ler_caderno(md_path: pathlib.Path, gab_pdf: pathlib.Path):
 
 def main() -> int:
     args = sys.argv[1:]
-    extra = None
-    if "--conferir" in args:
+    extras = []  # --conferir pode se repetir: um por caderno extra
+    while "--conferir" in args:
         k = args.index("--conferir")
-        extra = args[k + 1:k + 4]
+        extras.append(args[k + 1:k + 4])
         del args[k:k + 4]
     if len(args) != 1:
         print(__doc__)
@@ -339,7 +339,8 @@ def main() -> int:
         erros.append(f"schema: {exc.message} em {list(exc.absolute_path)}")
 
     conferencia = []
-    if extra:
+    for extra in extras:
+        inicio_caderno = len(conferencia)
         md2, pdf2, rotulo = pathlib.Path(extra[0]), pathlib.Path(extra[1]), extra[2]
         qs2, _, e2 = ler_caderno(md2, pdf2)
         erros += [f"{rotulo}: {x}" for x in e2]
@@ -362,7 +363,7 @@ def main() -> int:
                 diverge += 1
                 erros.append(f"gabarito diverge: base Q{q1['n']}={q1['letra']} ({t1!r}) x {rotulo} Q{q2['n']}={q2['letra']} ({t2!r})")
         nao_casadas_base = [q["n"] for q in qs if q["alts"] and chave_texto(q) not in usados]
-        conferencia.insert(0, f"- {rotulo}: {casadas} questões casadas pelo texto; {diverge} com resposta diferente; "
+        conferencia.insert(inicio_caderno, f"- {rotulo}: {casadas} questões casadas pelo texto; {diverge} com resposta diferente; "
                               f"{sem_par} sem par; no caderno-base ficaram sem par: {nao_casadas_base or 'nenhuma'}")
         if sem_par or nao_casadas_base:
             avisos.append(f"conferência com {rotulo}: {sem_par} sem par / {len(nao_casadas_base)} do caderno-base sem par (texto extraído diferente; conferir)")
@@ -401,7 +402,7 @@ def main() -> int:
     print(f"OK: {len(out)} questões no banco, {len(fora)} fora (figura/tabela) | gabarito: {dist}")
     for a in avisos:
         print("AVISO:", a)
-    if extra:
+    if extras:
         print("\n".join(conferencia))
     return 0
 
