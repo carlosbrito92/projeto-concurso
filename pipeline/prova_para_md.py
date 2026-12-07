@@ -60,19 +60,28 @@ def colunas(pg):
 
 
 # Fontes com largura de glifo zerada (ex.: Tahoma negrito do ENEM) saem espaçadas: "Q U ES T Ã O 03", "Tex to para as Q uestõ es".
-# Só se conserta o que é marcador estrutural, e só quando o resultado é exatamente o marcador.
-RE_QUESTAO_ESPACADA = re.compile(r"^Q\s?U\s?E\s?S\s?T\s?Ã\s?O\s+(\d{1,2})$")
-RE_TEXTO_PARA_ESPACADO = re.compile(r"^T\s?e\s?x\s?t\s?o(s?)\s+para\s+as\s+Q\s?u\s?e\s?s\s?t\s?õ\s?e\s?s\s+(.*)$")
+# Só se conserta o que é marcador estrutural: compara-se a linha SEM espaços e, se for um marcador, reescreve-se exato.
+RE_SEM_ESPACO = [
+    (re.compile(r"^QUESTÃO(\d{1,2})$"), lambda m: f"QUESTÃO {m.group(1)}"),
+    (re.compile(r"^(Textos?)paraasQuestõesde(\d{1,3})a(\d{1,3})\.?$"), lambda m: f"{m.group(1)} para as Questões de {m.group(2)} a {m.group(3)}."),
+    (re.compile(r"^Questõesde(\d{1,3})a(\d{1,3})\(opção(inglês|espanhol)\)$"), lambda m: f"Questões de {m.group(1)} a {m.group(2)} (opção {m.group(3)})"),
+    (re.compile(r"^Questõesde(\d{1,3})a(\d{1,3})$"), lambda m: f"Questões de {m.group(1)} a {m.group(2)}"),
+]
 
 
 def normalizar_marcador(linha: str) -> str:
-    m = RE_QUESTAO_ESPACADA.match(linha)
-    if m:
-        return f"QUESTÃO {m.group(1)}"
-    m = RE_TEXTO_PARA_ESPACADO.match(linha)
-    if m:
-        return f"Texto{m.group(1)} para as Questões {m.group(2)}"
+    compacta = re.sub(r"\s+", "", linha)
+    if len(compacta) > 60:
+        return linha
+    for padrao, refazer in RE_SEM_ESPACO:
+        m = padrao.match(compacta)
+        if m:
+            return refazer(m)
     return linha
+
+
+def sem_espaco(t: str) -> str:
+    return re.sub(r"\s+", "", t)
 
 
 def converter(pdf_path: str, inicio: str = "MÓDULO I") -> tuple[str, dict]:
@@ -91,7 +100,7 @@ def converter(pdf_path: str, inicio: str = "MÓDULO I") -> tuple[str, dict]:
             pg = pg.filter(lambda o: o.get("object_type") != "char" or (o.get("upright", True) and 3 <= o.get("size", 10) < 30))  # fora marca-d'água gigante (≥ 30 pt) e microtexto (< 3 pt)
             if not comecou:
                 txt = pg.extract_text() or ""
-                if inicio not in txt:
+                if sem_espaco(inicio) not in sem_espaco(txt):  # título pode sair com letras espaçadas
                     info["paginas_instrucoes"].append(n)
                     continue
                 comecou = True
