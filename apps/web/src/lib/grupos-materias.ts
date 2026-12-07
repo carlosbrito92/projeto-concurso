@@ -11,7 +11,7 @@ export interface GrupoMaterias {
 
 export const GRUPOS_MATERIAS: readonly GrupoMaterias[] = [
   { slug: "portugues", nome: "Português", materias: ["lingua-portuguesa"] },
-  { slug: "matematica", nome: "Matemática e raciocínio", materias: ["raciocinio-logico-matematico", "matematica-financeira"] },
+  { slug: "matematica", nome: "Matemática e raciocínio", materias: ["raciocinio-logico-matematico", "matematica-financeira", "matematica"] },
   { slug: "informatica", nome: "Informática", materias: ["informatica"] },
   {
     slug: "direito",
@@ -27,6 +27,7 @@ export const GRUPOS_MATERIAS: readonly GrupoMaterias[] = [
   { slug: "gestao", nome: "Gestão, regulação e proteção de dados", materias: ["nocoes-administracao", "gestao-regulacao-protecao-dados"] },
   { slug: "seguranca-publica", nome: "Segurança pública e perícia", materias: ["medicina-legal", "criminologia"] },
   { slug: "gerais", nome: "Conhecimentos gerais", materias: ["atualidades", "geografia-historia-amazonas"] },
+  { slug: "ensino-medio", nome: "Ensino médio (Enem)", materias: ["linguagens-codigos", "lingua-inglesa", "lingua-espanhola", "ciencias-humanas", "ciencias-natureza"] },
 ];
 
 /** Matérias que ainda não estão em nenhum grupo (a tela as mostra em "Outras" para nada sumir). */

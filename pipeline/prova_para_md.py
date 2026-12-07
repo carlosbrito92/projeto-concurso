@@ -12,6 +12,7 @@ Não resume nem reescreve texto. Formatação (sublinhado, negrito, itálico) N�
 e é sinalizada à parte pelo parser de questões.
 Requer `pdfplumber`.
 """
+import re
 import sys
 
 import pdfplumber
@@ -29,7 +30,7 @@ def calha(pg):
         return None
     ocupado = [False] * (int(pg.width) + 2)
     for w in ws:
-        for x in range(int(w["x0"]), int(w["x1"]) + 1):
+        for x in range(max(0, int(w["x0"])), min(len(ocupado) - 1, int(w["x1"])) + 1):  # texto pode vazar da página
             ocupado[x] = True
     lo, hi = int(pg.width * 0.3), int(pg.width * 0.7)
     melhor, atual, ini = (0, None), 0, None
@@ -58,6 +59,31 @@ def colunas(pg):
     return (("E", (0, 0, x, pg.height)), ("D", (x, 0, pg.width, pg.height)))
 
 
+# Fontes com largura de glifo zerada (ex.: Tahoma negrito do ENEM) saem espaçadas: "Q U ES T Ã O 03", "Tex to para as Q uestõ es".
+# Só se conserta o que é marcador estrutural: compara-se a linha SEM espaços e, se for um marcador, reescreve-se exato.
+RE_SEM_ESPACO = [
+    (re.compile(r"^QUESTÃO(\d{1,2})$"), lambda m: f"QUESTÃO {m.group(1)}"),
+    (re.compile(r"^(Textos?)paraasQuestõesde(\d{1,3})a(\d{1,3})\.?$"), lambda m: f"{m.group(1)} para as Questões de {m.group(2)} a {m.group(3)}."),
+    (re.compile(r"^Questõesde(\d{1,3})a(\d{1,3})\(opção(inglês|espanhol)\)$"), lambda m: f"Questões de {m.group(1)} a {m.group(2)} (opção {m.group(3)})"),
+    (re.compile(r"^Questõesde(\d{1,3})a(\d{1,3})$"), lambda m: f"Questões de {m.group(1)} a {m.group(2)}"),
+]
+
+
+def normalizar_marcador(linha: str) -> str:
+    compacta = re.sub(r"\s+", "", linha)
+    if len(compacta) > 60:
+        return linha
+    for padrao, refazer in RE_SEM_ESPACO:
+        m = padrao.match(compacta)
+        if m:
+            return refazer(m)
+    return linha
+
+
+def sem_espaco(t: str) -> str:
+    return re.sub(r"\s+", "", t)
+
+
 def converter(pdf_path: str, inicio: str = "MÓDULO I") -> tuple[str, dict]:
     partes, info = [], {"imagens": [], "paginas_instrucoes": [], "paginas_descartadas": [], "decorativas": []}
     with pdfplumber.open(pdf_path) as pdf:
@@ -71,10 +97,10 @@ def converter(pdf_path: str, inicio: str = "MÓDULO I") -> tuple[str, dict]:
         comecou = False
         for n, pg in enumerate(pdf.pages, 1):
             # marca-d'água diagonal feita de texto (ex.: "PROVA APLICADA" em letras de ~85 pt): descarta caracteres gigantes ou girados
-            pg = pg.filter(lambda o: o.get("object_type") != "char" or (o.get("upright", True) and o.get("size", 10) < 30))
+            pg = pg.filter(lambda o: o.get("object_type") != "char" or (o.get("upright", True) and 3 <= o.get("size", 10) < 30))  # fora marca-d'água gigante (≥ 30 pt) e microtexto (< 3 pt)
             if not comecou:
                 txt = pg.extract_text() or ""
-                if inicio not in txt:
+                if sem_espaco(inicio) not in sem_espaco(txt):  # título pode sair com letras espaçadas
                     info["paginas_instrucoes"].append(n)
                     continue
                 comecou = True
@@ -88,7 +114,7 @@ def converter(pdf_path: str, inicio: str = "MÓDULO I") -> tuple[str, dict]:
                 for l in col.extract_text_lines():
                     if TOPO > l["top"] or l["top"] > RODAPE:
                         continue
-                    itens.append((l["top"], l["text"].strip()))
+                    itens.append((l["top"], normalizar_marcador(l["text"].strip())))
                 for im in col.images:
                     w, h = im["x1"] - im["x0"], im["bottom"] - im["top"]
                     if w < IMAGEM_MIN or h < IMAGEM_MIN or not (TOPO < im["top"] < RODAPE):

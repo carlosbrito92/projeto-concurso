@@ -1,0 +1,63 @@
+{
+  "slug": "enem-inep-2026-d1-caderno-4-verde",
+  "codigoProva": 8,
+  "concursoSlug": "enem-inep-2026",
+  "totalQuestoes": 95,
+  "dataAplicacao": "2026-11-08",
+  "alternativas": 5,
+  "numeracao": "questao",
+  "vigenciaSuspeita": false,
+  "observacao": "1º dia do Enem 2026 (8/11/2026), Caderno 4 Verde: Linguagens (45, com as questões 1 a 5 em inglês e em espanhol) e Ciências Humanas (45); a redação fica fora. Os outros cadernos do 1º dia têm as mesmas questões em outra ordem e servem só para conferir o gabarito. Primeira carga: só questões em texto (as que dependem de figura ficam no relatório).",
+  "concurso": {
+    "carreira": "Exame nacional",
+    "orgao": "Inep",
+    "banca": "Inep",
+    "ano": 2026,
+    "cargo": "Enem 2026 — 1º dia (Linguagens e Ciências Humanas)"
+  },
+  "caderno": {
+    "tipo": "4",
+    "cor": "Verde",
+    "rotulo": "Caderno 4 (Verde), 1º dia"
+  },
+  "fonte": {
+    "md": "prova-d1-cad4-verde.md",
+    "prova": {
+      "pdf": "prova-d1-cad4-verde.pdf",
+      "sha256": "af248423a6d2211b830ddc31deebe61ca175658311fae6ae8bb97f48a2cfdc39"
+    },
+    "gabarito": {
+      "pdf": "gabarito-d1-cad4-verde.pdf",
+      "sha256": "d2adeffaee3b366bccb5716cec6ae49cbcc39e473f4f8fa214c3baba4c949a67",
+      "situacao": "preliminar"
+    }
+  },
+  "enem": {
+    "faixas": [
+      {
+        "disciplinaId": "D01",
+        "idioma": null,
+        "de": 6,
+        "ate": 45
+      },
+      {
+        "disciplinaId": "D02",
+        "idioma": "inglês",
+        "de": 1,
+        "ate": 5
+      },
+      {
+        "disciplinaId": "D03",
+        "idioma": "espanhol",
+        "de": 1,
+        "ate": 5
+      },
+      {
+        "disciplinaId": "D04",
+        "idioma": null,
+        "de": 46,
+        "ate": 90
+      }
+    ]
+  }
+}

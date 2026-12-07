@@ -1,0 +1,28 @@
+{
+  "concurso": {
+    "slug": "enem-inep-2026",
+    "orgao": "Instituto Nacional de Estudos e Pesquisas Educacionais Anísio Teixeira (Inep)",
+    "uf": "BR",
+    "area": "educacao",
+    "banca": "Inep",
+    "cargo": "Exame Nacional do Ensino Médio (Enem) 2026",
+    "edital": "nº 64/2026",
+    "ano": 2026
+  },
+  "prova": {
+    "totalQuestoes": 180,
+    "alternativas": 5,
+    "pontosPorQuestao": 1,
+    "notaMinimaObjetiva": null,
+    "duracaoMinimaHoras": null,
+    "duracaoMaximaHoras": 5.5,
+    "dataProvavel": "2026-11-08",
+    "fonteItem": "3.2 e 3.3"
+  },
+  "fonte": {
+    "pdf": "edital-64-2026.pdf",
+    "md": "edital-64-2026.md",
+    "sha256": "d1dfcc6dbad758db7d5744fd6c324df5b33cb67bc5d1f711dbc88ee08c448319"
+  },
+  "observacao": "Edital sem Anexo de conteúdo: o edital.json foi escrito à mão a partir do quadro do item 3.3 (ver avisos dele). Não passa por edital_para_json.py."
+}

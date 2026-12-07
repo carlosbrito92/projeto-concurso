@@ -258,6 +258,54 @@
       "disciplinas": {
         "anpd-iades-2025": ["D04"]
       }
+    },
+    {
+      "slug": "linguagens-codigos",
+      "nome": "Linguagens, Códigos e suas Tecnologias",
+      "ordem": 29,
+      "disciplinas": {
+        "enem-inep-2026": ["D01"]
+      }
+    },
+    {
+      "slug": "lingua-inglesa",
+      "nome": "Língua Inglesa",
+      "ordem": 30,
+      "disciplinas": {
+        "enem-inep-2026": ["D02"]
+      }
+    },
+    {
+      "slug": "lingua-espanhola",
+      "nome": "Língua Espanhola",
+      "ordem": 31,
+      "disciplinas": {
+        "enem-inep-2026": ["D03"]
+      }
+    },
+    {
+      "slug": "ciencias-humanas",
+      "nome": "Ciências Humanas e suas Tecnologias",
+      "ordem": 32,
+      "disciplinas": {
+        "enem-inep-2026": ["D04"]
+      }
+    },
+    {
+      "slug": "ciencias-natureza",
+      "nome": "Ciências da Natureza e suas Tecnologias",
+      "ordem": 33,
+      "disciplinas": {
+        "enem-inep-2026": ["D05"]
+      }
+    },
+    {
+      "slug": "matematica",
+      "nome": "Matemática (ensino médio)",
+      "ordem": 34,
+      "disciplinas": {
+        "enem-inep-2026": ["D06"]
+      }
     }
   ]
 }

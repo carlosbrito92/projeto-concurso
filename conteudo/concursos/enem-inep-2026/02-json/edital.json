@@ -1,0 +1,221 @@
+{
+  "schemaVersion": "1.2",
+  "concurso": {
+    "slug": "enem-inep-2026",
+    "orgao": "Instituto Nacional de Estudos e Pesquisas Educacionais Anísio Teixeira (Inep)",
+    "uf": "BR",
+    "area": "educacao",
+    "banca": "Inep",
+    "cargo": "Exame Nacional do Ensino Médio (Enem) 2026",
+    "edital": "nº 64/2026",
+    "ano": 2026
+  },
+  "prova": {
+    "totalQuestoes": 180,
+    "alternativas": 5,
+    "pontosPorQuestao": 1,
+    "notaMinimaObjetiva": null,
+    "duracaoMinimaHoras": null,
+    "duracaoMaximaHoras": 5.5,
+    "dataProvavel": "2026-11-08",
+    "fonteItem": "3.2 e 3.3"
+  },
+  "fonte": {
+    "arquivo": "edital-64-2026.pdf",
+    "sha256": "d1dfcc6dbad758db7d5744fd6c324df5b33cb67bc5d1f711dbc88ee08c448319",
+    "paginasAnexoConteudo": [
+      3
+    ]
+  },
+  "disciplinas": [
+    {
+      "id": "D01",
+      "modulo": null,
+      "numero": 1,
+      "tituloLiteral": "Linguagens, Códigos e suas Tecnologias (1º dia; edital item 3.3)",
+      "nome": "Linguagens, Códigos e suas Tecnologias",
+      "questoes": 40,
+      "peso": 0.2222,
+      "numeracaoItens": "sintetica",
+      "bibliografiaBruta": null,
+      "itens": [
+        {
+          "id": "D01:1",
+          "numero": "1",
+          "texto": "Língua Portuguesa",
+          "pai": null,
+          "pagina": 3
+        },
+        {
+          "id": "D01:2",
+          "numero": "2",
+          "texto": "Literatura",
+          "pai": null,
+          "pagina": 3
+        },
+        {
+          "id": "D01:3",
+          "numero": "3",
+          "texto": "Artes",
+          "pai": null,
+          "pagina": 3
+        },
+        {
+          "id": "D01:4",
+          "numero": "4",
+          "texto": "Educação Física",
+          "pai": null,
+          "pagina": 3
+        },
+        {
+          "id": "D01:5",
+          "numero": "5",
+          "texto": "Tecnologias da Informação e Comunicação",
+          "pai": null,
+          "pagina": 3
+        }
+      ]
+    },
+    {
+      "id": "D02",
+      "modulo": null,
+      "numero": 2,
+      "tituloLiteral": "Língua Estrangeira Moderna (Inglês) (1º dia; edital item 3.3)",
+      "nome": "Língua Estrangeira Moderna (Inglês)",
+      "questoes": 5,
+      "peso": 0.0278,
+      "numeracaoItens": "sintetica",
+      "bibliografiaBruta": null,
+      "itens": [
+        {
+          "id": "D02:1",
+          "numero": "1",
+          "texto": "Língua Estrangeira (Inglês)",
+          "pai": null,
+          "pagina": 3
+        }
+      ]
+    },
+    {
+      "id": "D03",
+      "modulo": null,
+      "numero": 3,
+      "tituloLiteral": "Língua Estrangeira Moderna (Espanhol) (1º dia; edital item 3.3)",
+      "nome": "Língua Estrangeira Moderna (Espanhol)",
+      "questoes": 5,
+      "peso": 0.0278,
+      "numeracaoItens": "sintetica",
+      "bibliografiaBruta": null,
+      "itens": [
+        {
+          "id": "D03:1",
+          "numero": "1",
+          "texto": "Língua Estrangeira (Espanhol)",
+          "pai": null,
+          "pagina": 3
+        }
+      ]
+    },
+    {
+      "id": "D04",
+      "modulo": null,
+      "numero": 4,
+      "tituloLiteral": "Ciências Humanas e suas Tecnologias (1º dia; edital item 3.3)",
+      "nome": "Ciências Humanas e suas Tecnologias",
+      "questoes": 45,
+      "peso": 0.25,
+      "numeracaoItens": "sintetica",
+      "bibliografiaBruta": null,
+      "itens": [
+        {
+          "id": "D04:1",
+          "numero": "1",
+          "texto": "História",
+          "pai": null,
+          "pagina": 3
+        },
+        {
+          "id": "D04:2",
+          "numero": "2",
+          "texto": "Geografia",
+          "pai": null,
+          "pagina": 3
+        },
+        {
+          "id": "D04:3",
+          "numero": "3",
+          "texto": "Filosofia",
+          "pai": null,
+          "pagina": 3
+        },
+        {
+          "id": "D04:4",
+          "numero": "4",
+          "texto": "Sociologia",
+          "pai": null,
+          "pagina": 3
+        }
+      ]
+    },
+    {
+      "id": "D05",
+      "modulo": null,
+      "numero": 5,
+      "tituloLiteral": "Ciências da Natureza e suas Tecnologias (2º dia; edital item 3.3)",
+      "nome": "Ciências da Natureza e suas Tecnologias",
+      "questoes": 45,
+      "peso": 0.25,
+      "numeracaoItens": "sintetica",
+      "bibliografiaBruta": null,
+      "itens": [
+        {
+          "id": "D05:1",
+          "numero": "1",
+          "texto": "Química",
+          "pai": null,
+          "pagina": 3
+        },
+        {
+          "id": "D05:2",
+          "numero": "2",
+          "texto": "Física",
+          "pai": null,
+          "pagina": 3
+        },
+        {
+          "id": "D05:3",
+          "numero": "3",
+          "texto": "Biologia",
+          "pai": null,
+          "pagina": 3
+        }
+      ]
+    },
+    {
+      "id": "D06",
+      "modulo": null,
+      "numero": 6,
+      "tituloLiteral": "Matemática e suas Tecnologias (2º dia; edital item 3.3)",
+      "nome": "Matemática e suas Tecnologias",
+      "questoes": 45,
+      "peso": 0.25,
+      "numeracaoItens": "sintetica",
+      "bibliografiaBruta": null,
+      "itens": [
+        {
+          "id": "D06:1",
+          "numero": "1",
+          "texto": "Matemática",
+          "pai": null,
+          "pagina": 3
+        }
+      ]
+    }
+  ],
+  "avisos": [
+    "O Enem não tem edital de conteúdo por item: as áreas e os componentes curriculares vêm do quadro do item 3.3 (p. 3) e os 'itens' abaixo são esses componentes (numeração sintética). A matriz de referência fica em PDF à parte (item 3.1) e não foi carregada.",
+    "Cada participante responde a 180 questões objetivas (4 provas de 45) e uma redação; as 5 primeiras questões de Linguagens existem em Inglês e Espanhol e o participante responde só a do idioma escolhido (D02 ou D03). Os pesos usam 180 como base, então somam 190/180 por causa dos dois idiomas.",
+    "A nota real do Enem usa a Teoria de Resposta ao Item (item 14.3); aqui a prova de estudo conta 1 ponto por acerto.",
+    "A redação (500 a 1.000 pontos, item 14.4) fica fora do banco de questões."
+  ]
+}
