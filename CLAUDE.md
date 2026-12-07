@@ -40,6 +40,7 @@ python3 -I pipeline/prova_para_md.py conteudo/provas/<slug>/00-origem/<prova>.pd
 python3 -I pipeline/prova_para_json.py conteudo/provas/<slug>
 # edital
 python3 -I pipeline/pdf_para_md.py conteudo/concursos/<slug>/00-origem/<edital>.pdf conteudo/concursos/<slug>/01-md/<edital>.md
+# o pdf_para_md.py também descarta cabeçalho/rodapé repetido, recompõe URLs quebradas e aponta páginas com tabela (pdfplumber); testes: python3 -m unittest discover -s pipeline/tests
 python3 -I pipeline/edital_para_json.py conteudo/concursos/<slug>
 ```
 
