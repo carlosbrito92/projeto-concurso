@@ -54,6 +54,7 @@ Criado em `sa-east-1` (São Paulo), plano gratuito, nome `concurso-engine`. As t
 - **Segurança:** 4 avisos informativos "RLS sem política" em `prova`, `questao`, `questao_gabarito` e `simulado_gabarito` — **intencionais** (tabelas só do servidor). Nada além disso.
 - **Performance:** 6 chaves estrangeiras sem índice, corrigidas na 3ª migração. "Índices não usados" é efeito do banco vazio.
 - **Conferência de deriva:** `supabase/tests/fingerprint.sql` gera uma impressão digital do esquema (colunas, restrições, índices, políticas, funções, gatilhos, RLS, privilégios). Rode no banco local (onde os 27 testes passam) e no projeto: os nove hashes devem ser iguais. Estavam.
+- **Tamanho do banco:** `supabase/tamanho.sql` (só leitura) mostra o total, a % do limite do plano gratuito (500 MB, a confirmar no painel), as maiores tabelas e as contagens que explicam o crescimento (questões, simulados, respostas). Rode uma vez por mês. Em 07/12/2026: 16 MB no total (3%), das quais ~4,4 MB são das tabelas do app (570 questões, 7 simulados); estimativa de ~100 a 150 KB por simulado de 20 questões e ~5 KB por questão (com versões).
 - Variáveis de ambiente do app (nunca commitar): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (só servidor; pegar no painel), e as do Clerk. O identificador do projeto não fica no repositório.
 
 ## Pendente
