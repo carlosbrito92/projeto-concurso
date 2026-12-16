@@ -1,6 +1,8 @@
 # Mantém o projeto Supabase (plano gratuito) ativo.
-# O plano gratuito pausa o projeto após um período sem atividade; uma consulta
-# diária ao banco conta como atividade.
+# O plano gratuito pausa o projeto com pouca atividade em 7 dias. A doc do
+# Supabase fala em "algumas consultas por dia"; uma consulta diária não bastou
+# (aviso de pausa em 15/12/2026 com o workflow rodando todo dia). Por isso roda
+# 4 vezes ao dia e faz algumas leituras por execução.
 #
 # Requer o segredo do repositório DATABASE_URL com a connection string do
 # Supabase (de preferência a do pooler, Session pooler, porta 5432), por exemplo:
@@ -11,7 +13,9 @@ name: Supabase keepalive
 
 on:
   schedule:
-    - cron: "0 7 * * *" # todo dia às 04:00 (BRT, UTC-3)
+    # 4 vezes ao dia (00:17, 06:17, 12:17 e 18:17 em BRT). Minuto fora da hora
+    # cheia porque o GitHub atrasa ou pula agendamentos na virada da hora.
+    - cron: "17 3,9,15,21 * * *"
   workflow_dispatch:
 
 permissions:
@@ -42,10 +46,12 @@ jobs:
             echo "::error::Segredo DATABASE_URL não configurado em Settings > Secrets and variables > Actions."
             exit 1
           fi
-          # Só leitura: hora do servidor e contagem de concursos (não expõe dados).
+          # Só leitura: hora do servidor e contagens (não expõe dados).
           for tentativa in 1 2 3; do
             if PGCONNECT_TIMEOUT=20 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -X -q -A -t \
-                 -c "select now() as servidor, (select count(*) from public.concurso) as concursos;"; then
+                 -c "select now() as servidor, (select count(*) from public.concurso) as concursos;" \
+                 -c "select count(*) as questoes from public.questao;" \
+                 -c "select count(*) as materias from public.materia;"; then
               echo "Banco respondeu."
               exit 0
             fi
