@@ -309,6 +309,12 @@ textarea { min-height: 96px; resize: vertical; line-height: 1.5; }
   :root[data-visual="planilha"] .crt.is-on { animation: none; }
   :root[data-visual="planilha"] h1, :root[data-visual="planilha"] h2, :root[data-visual="planilha"] h3 { line-height: 24px; }
   :root[data-visual="planilha"] .titulo-sec::before { content: none; }
+  /* entrada (CRT) no modo planilha: sem brilho, sem faixa e sem fundo próprio, para a grade aparecer por baixo */
+  :root[data-visual="planilha"] .crt, :root[data-visual="planilha"] .crt-faixa { background: transparent; border-bottom: 0; }
+  :root[data-visual="planilha"] .crt h1, :root[data-visual="planilha"] .crt h2 { text-shadow: none; }
+  /* título grande: 32px em linhas de 48px (duas linhas da grade), medida curta para quebrar em 2 ou 3 linhas */
+  :root[data-visual="planilha"] .hero-titulo { font-size: 2rem; line-height: 48px; max-width: 32ch; }
+  :root[data-visual="planilha"] .ascii-bloco { line-height: 24px; }
   :root[data-visual="planilha"] .rotulo { text-transform: none; letter-spacing: 0; font-weight: 700; }
   :root[data-visual="planilha"] a:hover { background: var(--hover); color: var(--texto); }
 

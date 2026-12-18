@@ -85,8 +85,19 @@ const BASE = 'http://localhost:3100';
   await p.reload({ waitUntil: 'networkidle' });
   assert.equal(await visual(), 'padrao', 'cookie apagado');
 
-  // celular: o botão não aparece e, mesmo com o cookie, o visual não vale
+  // páginas fora do app (landing, termos) também têm grade e números de linha; título da landing sem linhas sobrepostas
   await p.getByRole('switch', { name: /visual de planilha/ }).click();
+  for (const url of ['/', '/termos']) {
+    await p.goto(BASE + url, { waitUntil: 'networkidle' });
+    assert.equal(await visual(), 'planilha');
+    assert.ok(await p.locator('.xl-linhas span').count() > 10, `calha de linhas em ${url}`);
+  }
+  await p.goto(BASE + '/', { waitUntil: 'networkidle' });
+  const h = await p.locator('.hero-titulo').evaluate(e => { const c = getComputedStyle(e); return { fs: parseFloat(c.fontSize), lh: parseFloat(c.lineHeight), ts: c.textShadow }; });
+  assert.ok(h.lh >= h.fs * 1.2, `entrelinha do título: ${JSON.stringify(h)}`);
+  assert.equal(h.ts, 'none', 'título sem brilho no modo planilha');
+
+  // celular: o botão não aparece e, mesmo com o cookie, o visual não vale
   const cel = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true });
   await cel.addCookies([{ name: 'visual', value: 'planilha', url: BASE }]);
   const m = await cel.newPage();

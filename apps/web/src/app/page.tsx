@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Relatorio } from "@concurso/engine";
 import { Cabecalho } from "@/components/Cabecalho";
+import { CorpoPlanilha } from "@/components/Planilha";
 import { Rodape } from "@/components/Rodape";
 import { Crt } from "@/components/Crt";
 import { Decodificar } from "@/components/Decodificar";
@@ -11,6 +12,7 @@ export default function Inicio() {
   return (
     <>
       <Cabecalho />
+      <CorpoPlanilha>
       <main id="conteudo">
       {/* ASCII v2 (CRT) só na entrada; o resto da página, de leitura, segue no v1 */}
       <Crt como="section" className="crt-faixa">
@@ -57,6 +59,7 @@ export default function Inicio() {
       </div>
       </main>
       <Rodape />
+      </CorpoPlanilha>
     </>
   );
 }
