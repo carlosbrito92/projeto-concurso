@@ -7,7 +7,8 @@ export function Marca() {
   return (
     <Link href="/" className="marca" aria-label={`${NOME_PRODUTO}, página inicial`}>
       <span className="barra" aria-hidden="true">{"> "}</span>
-      {NOME_PRODUTO}
+      <span className="marca-nome">{NOME_PRODUTO}</span>
+      <span className="marca-planilha" aria-hidden="true">Pasta1 - Planilha</span>
     </Link>
   );
 }

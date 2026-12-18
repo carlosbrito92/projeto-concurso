@@ -4,6 +4,7 @@ import { modoDemo } from "@/lib/ambiente";
 import { ehAdminAtual } from "@/lib/admin";
 import { Marca } from "./Marca";
 import { NavLink } from "./NavLink";
+import { AlternarVisual, CromadoPlanilha } from "./Planilha";
 
 export async function Cabecalho() {
   const demo = modoDemo();
@@ -19,21 +20,27 @@ export async function Cabecalho() {
         )}
         <div className="envoltorio">
           <Marca />
-          <nav className="nav" aria-label="Principal">
-            <NavLink href="/painel">Painel</NavLink>
-            <NavLink href="/novidades">Novidades</NavLink>
-            <NavLink href="/reportes">Meus reportes</NavLink>
-            {admin && <NavLink href="/admin">Admin</NavLink>}
-            {demo ? (
-              <small>usuário: demo</small>
-            ) : (
-              <>
-                <Show when="signed-in"><UserButton /></Show>
-                <Show when="signed-out"><Link href="/sign-in">Entrar</Link></Show>
-              </>
-            )}
-          </nav>
+          <div className="topo-direita">
+            <nav className="nav" aria-label="Principal">
+              <NavLink href="/painel">Painel</NavLink>
+              <NavLink href="/novidades">Novidades</NavLink>
+              <NavLink href="/reportes">Meus reportes</NavLink>
+              {admin && <NavLink href="/admin">Admin</NavLink>}
+            </nav>
+            <div className="topo-acoes">
+              <AlternarVisual />
+              {demo ? (
+                <small>usuário: demo</small>
+              ) : (
+                <>
+                  <Show when="signed-in"><UserButton /></Show>
+                  <Show when="signed-out"><Link href="/sign-in">Entrar</Link></Show>
+                </>
+              )}
+            </div>
+          </div>
         </div>
+        <CromadoPlanilha />
       </header>
     </>
   );
