@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
 import { modoDemo } from "@/lib/ambiente";
 import { NOME_PRODUTO } from "@/components/Marca";
+import { SCRIPT_VISUAL } from "@/lib/visual";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -31,7 +32,11 @@ const aparenciaClerk = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const corpo = (
-    <html lang="pt-BR">
+    <html lang="pt-BR" suppressHydrationWarning>
+      <head>
+        {/* aplica o visual salvo (modo planilha) antes do primeiro paint, sem flash */}
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_VISUAL }} />
+      </head>
       <body>{children}</body>
     </html>
   );

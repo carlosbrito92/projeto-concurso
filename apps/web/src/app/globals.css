@@ -266,3 +266,129 @@ textarea { min-height: 96px; resize: vertical; line-height: 1.5; }
   .crt::after { animation: none; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+/* ---- cabeçalho: grupos à direita (navegação + ações) e botão de troca de visual ---- */
+.topo-direita { display: flex; align-items: center; gap: var(--e4); flex-wrap: wrap; }
+.topo-acoes { display: flex; align-items: center; gap: var(--e4); }
+.marca-planilha, .xl-cromado { display: none; }
+.alternar-visual {
+  font: inherit; font-size: var(--t-sm); cursor: pointer; background: transparent; color: var(--texto); border: 1px solid var(--linha);
+  padding: var(--e1) var(--e3); min-height: 32px; display: inline-flex; align-items: center; gap: var(--e2); white-space: nowrap;
+  transition: background-color var(--micro) var(--entra), color var(--micro) var(--entra);
+}
+.alternar-visual:hover { background: var(--primario); color: var(--primario-texto); }
+.alternar-marca { font-weight: 700; font-variant-ligatures: none; }
+/* o modo planilha é só para desktop: abaixo disso o botão nem aparece (e o atributo do <html> é ignorado) */
+@media (max-width: 1023.98px) { .alternar-visual { display: none; } }
+
+/* ============================================================================================================
+   MODO PLANILHA ("NSFW"): visual de planilha para uso discreto no computador. Só vale de 1024px para cima.
+   Decisões (skill de design, sem direção de marca): a aparência é imitação deliberada, então vale o fundo branco,
+   a fonte de planilha (Calibri, com Carlito/Arial de reserva) e o verde de título; tudo vem de tokens, nenhum
+   gradiente, ícone, emoji ou sombra decorativa. Sempre claro (planilha escura chama atenção). Contrastes AA
+   conferidos: texto #1f1f1f/#fff 16,9:1; suave #595959/#fff 7,0:1; branco/#217346 5,5:1; borda de controle #8a8a8a/#fff 3,5:1.
+   Elementos de enfeite (barra de fórmulas, letras, números) ficam em aria-hidden.
+   ============================================================================================================ */
+@media (min-width: 1024px) {
+  :root[data-visual="planilha"], :root[data-visual="planilha"] .crt {
+    color-scheme: light;
+    --fonte-mono: Calibri, Carlito, "Segoe UI", Arial, "Liberation Sans", sans-serif;
+    --fonte-leitura: Calibri, Carlito, "Segoe UI", Arial, "Liberation Sans", sans-serif;
+    --t-xs: 0.75rem; --t-sm: 0.8125rem; --t-base: 0.875rem; --t-lg: 1rem; --t-xl: 1.125rem; --t-2xl: 1.25rem; --t-3xl: 1.5rem;
+    --fundo: #ffffff; --superficie: #ffffff; --texto: #1f1f1f; --texto-suave: #595959;
+    --linha: #8a8a8a; --linha-suave: #d4d4d4;
+    --primario: #217346; --primario-texto: #ffffff;
+    --hover: #e6e6e6; --selecionado: #d9ebe0; --selecionado-texto: #1f1f1f;
+    --perigo: #b00020; --perigo-fundo: #fde8e8;
+    --atencao-fundo: #ffeb9c; --atencao-texto: #7a4a00; --info-fundo: #f3f3f3; --foco: #217346;
+    --xl-grade: #e1e1e1; --xl-cinza: #f3f3f3; --xl-borda: #c6c6c6;
+  }
+  :root[data-visual="planilha"] body { line-height: 24px; }
+  :root[data-visual="planilha"] .crt { text-shadow: none; }
+  :root[data-visual="planilha"] .crt::after { display: none; }
+  :root[data-visual="planilha"] .crt.is-on { animation: none; }
+  :root[data-visual="planilha"] h1, :root[data-visual="planilha"] h2, :root[data-visual="planilha"] h3 { line-height: 24px; }
+  :root[data-visual="planilha"] .titulo-sec::before { content: none; }
+  :root[data-visual="planilha"] .rotulo { text-transform: none; letter-spacing: 0; font-weight: 700; }
+  :root[data-visual="planilha"] a:hover { background: var(--hover); color: var(--texto); }
+
+  /* barra de título (verde) */
+  :root[data-visual="planilha"] .topo { position: sticky; top: 0; z-index: 5; border-bottom: 0; background: var(--fundo); }
+  :root[data-visual="planilha"] .topo .envoltorio {
+    max-width: none; margin: 0; padding: 0 var(--e3); min-height: 32px; flex-wrap: nowrap; background: #217346; color: #fff;
+  }
+  :root[data-visual="planilha"] .topo .envoltorio a, :root[data-visual="planilha"] .topo .envoltorio small { color: #fff; }
+  :root[data-visual="planilha"] .topo .envoltorio a:hover { background: rgb(255 255 255 / 0.2); color: #fff; }
+  :root[data-visual="planilha"] .topo :focus-visible { outline-color: #fff; }
+  :root[data-visual="planilha"] .marca { font-weight: 400; font-size: var(--t-sm); text-decoration: none; }
+  :root[data-visual="planilha"] .marca .barra, :root[data-visual="planilha"] .marca .marca-nome { display: none; }
+  :root[data-visual="planilha"] .marca .marca-planilha { display: inline; }
+  :root[data-visual="planilha"] .alternar-visual { color: #fff; border-color: rgb(255 255 255 / 0.75); min-height: 24px; padding: 0 var(--e2); }
+  :root[data-visual="planilha"] .alternar-visual:hover { background: #fff; color: #217346; }
+  :root[data-visual="planilha"] .faixa-demo { padding: 0 var(--e4); }
+
+  /* barra de fórmulas e letras das colunas */
+  :root[data-visual="planilha"] .xl-cromado { display: block; }
+  .xl-formula { display: flex; align-items: stretch; height: 24px; background: #fff; border-bottom: 1px solid var(--xl-borda); font-size: var(--t-sm); line-height: 23px; color: var(--texto-suave); }
+  .xl-nome { width: 80px; padding: 0 var(--e2); border-right: 1px solid var(--xl-borda); color: var(--texto); }
+  .xl-fx { width: 32px; text-align: center; font-style: italic; font-weight: 700; border-right: 1px solid var(--xl-borda); }
+  .xl-conteudo { padding: 0 var(--e2); }
+  .xl-colunas { display: flex; height: 20px; overflow: hidden; background: var(--xl-cinza); border-bottom: 1px solid var(--xl-borda); font-size: var(--t-xs); line-height: 19px; color: #444; }
+  .xl-canto { flex: none; width: 44px; border-right: 1px solid var(--xl-borda); }
+  .xl-coluna { flex: none; width: 100px; text-align: center; border-right: 1px solid var(--xl-borda); }
+
+  /* corpo: linhas de grade, calha com os números das linhas */
+  :root[data-visual="planilha"] .xl-corpo {
+    position: relative; min-height: calc(100vh - 76px);
+    background-image:
+      linear-gradient(to bottom, transparent 23px, var(--xl-grade) 23px),
+      linear-gradient(to right, transparent 99px, var(--xl-grade) 99px);
+    background-size: 100% 24px, 100px 100%;
+    background-position: 0 0, 44px 0;
+  }
+  .xl-linhas { position: absolute; left: 0; top: 0; bottom: 0; width: 44px; display: flex; flex-direction: column; background: var(--xl-cinza); border-right: 1px solid var(--xl-borda); font-size: var(--t-xs); color: #444; text-align: center; z-index: 0; }
+  .xl-linhas span { flex: none; line-height: 23px; border-bottom: 1px solid var(--xl-borda); box-sizing: border-box; }
+  :root[data-visual="planilha"] .xl-corpo .envoltorio { position: relative; z-index: 1; max-width: 1400px; margin: 0; padding: 0 var(--e5) 0 60px; }
+  :root[data-visual="planilha"] .xl-corpo main.secao { padding-block: var(--e5); }
+  :root[data-visual="planilha"] .rodape { border-top: 0; margin-top: var(--e5); padding: var(--e5) 0 56px; }
+
+  /* navegação vira as abas da planilha, fixas no rodapé da janela */
+  :root[data-visual="planilha"] .topo .nav {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; height: 28px; gap: 0; flex-wrap: nowrap; align-items: stretch;
+    padding-left: 44px; background: var(--xl-cinza); border-top: 1px solid var(--xl-borda);
+  }
+  :root[data-visual="planilha"] .topo .nav a {
+    display: flex; align-items: center; padding: 0 var(--e4); font-size: var(--t-sm); line-height: 1; color: #444; text-decoration: none;
+    border-right: 1px solid var(--xl-borda);
+  }
+  :root[data-visual="planilha"] .topo .nav a:hover { background: #e6e6e6; color: var(--texto); }
+  :root[data-visual="planilha"] .topo .nav a[aria-current="page"] { background: #fff; color: #217346; font-weight: 700; padding: 0 var(--e4); box-shadow: inset 0 -2px 0 #217346; }
+  :root[data-visual="planilha"] .topo .nav :focus-visible { outline-color: #217346; outline-offset: -2px; }
+
+  /* componentes: células e botões de planilha */
+  :root[data-visual="planilha"] .painel { border: 1px solid var(--xl-borda); background: #fff; padding: var(--e4); }
+  :root[data-visual="planilha"] .btn { font-weight: 400; min-height: 32px; padding: var(--e1) var(--e4); border-color: var(--linha); background: var(--xl-cinza); color: var(--texto); }
+  :root[data-visual="planilha"] .btn:hover { background: #e6e6e6; color: var(--texto); }
+  :root[data-visual="planilha"] .btn:active { background: #d4d4d4; color: var(--texto); border-color: var(--linha); }
+  :root[data-visual="planilha"] .btn-primario { background: #217346; color: #fff; border-color: #217346; font-weight: 700; }
+  :root[data-visual="planilha"] .btn-primario:hover { background: #1a5c38; color: #fff; border-color: #1a5c38; }
+  :root[data-visual="planilha"] .btn-fantasma { background: transparent; border-color: transparent; }
+  :root[data-visual="planilha"] .btn[disabled], :root[data-visual="planilha"] .btn[aria-disabled="true"] { background: transparent; border-color: var(--xl-borda); color: var(--texto-suave); }
+  :root[data-visual="planilha"] select, :root[data-visual="planilha"] input[type="text"], :root[data-visual="planilha"] input[type="search"], :root[data-visual="planilha"] textarea { min-height: 32px; padding: var(--e1) var(--e2); background: #fff; }
+  :root[data-visual="planilha"] .marcador input { accent-color: #217346; }
+  :root[data-visual="planilha"] table { background: #fff; }
+  :root[data-visual="planilha"] th, :root[data-visual="planilha"] td { border: 1px solid var(--xl-borda); padding: 0 var(--e2); }
+  :root[data-visual="planilha"] thead th { background: var(--xl-cinza); }
+  :root[data-visual="planilha"] .enunciado { font-size: var(--t-base); line-height: 24px; max-width: 90ch; }
+  :root[data-visual="planilha"] .texto-apoio { border: 1px solid var(--xl-borda); background: #fff; font-size: var(--t-base); line-height: 24px; max-width: 90ch; }
+  :root[data-visual="planilha"] .alternativas { margin-top: var(--e4); gap: 0; max-width: 90ch; }
+  :root[data-visual="planilha"] .alt { background: #fff; padding: var(--e1) var(--e3); }
+  :root[data-visual="planilha"] .alt:hover { background: var(--hover); }
+  :root[data-visual="planilha"] .alt .marca-alt::before { content: "[ ]"; }
+  :root[data-visual="planilha"] .alt input:checked + .marca-alt::before { content: "[x]"; }
+  :root[data-visual="planilha"] .alt:has(input:checked) { border-color: #217346; box-shadow: inset 0 0 0 1px #217346; font-weight: 700; }
+  :root[data-visual="planilha"] .q-botao { background: #fff; min-height: 32px; }
+  :root[data-visual="planilha"] .q-botao[data-respondida="true"] { font-weight: 700; border-color: #217346; }
+  :root[data-visual="planilha"] .exemplo, :root[data-visual="planilha"] .reporte { border-style: solid; border-color: var(--xl-borda); background: #fff; }
+  :root[data-visual="planilha"] .toast { bottom: 44px; }
+}
