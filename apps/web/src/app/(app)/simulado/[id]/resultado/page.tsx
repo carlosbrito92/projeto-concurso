@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Aviso } from "@/components/Aviso";
+import { BotaoTreino } from "@/components/BotaoTreino";
 import { RelatorioView } from "@/components/RelatorioView";
 import { TEXTO_CORRIGIDA_DEPOIS } from "@/lib/selo";
 import { usuarioAtualId } from "@/lib/auth";
@@ -21,11 +22,14 @@ export default async function Resultado({ params }: { params: Promise<{ id: stri
     redirect(`/simulado/${id}`);
   }
   const corrigidas = await repo.correcoesPosteriores(usuario, id);
+  // Os botões de treino valem para simulados de um concurso (os por matéria entre concursos não têm edital único).
+  const concursoSlug = (await repo.carregarSimuladoCompleto(usuario, id))?.concursoSlug ?? undefined;
   return (
     <div className="pilha">
       <div className="linha entre">
         <h1>Resultado do simulado</h1>
         <div className="linha">
+          {concursoSlug && rel.cadernoDeErros.length > 0 && <BotaoTreino concursoSlug={concursoSlug} escopo="erros" texto="Refazer meus erros" nome="questões que errei, de todos os simulados" />}
           <Link className="btn btn-primario" href="/painel">Fazer outro simulado</Link>
         </div>
       </div>
@@ -49,7 +53,7 @@ export default async function Resultado({ params }: { params: Promise<{ id: stri
           ))}
         </section>
       )}
-      <RelatorioView r={rel} titulo="Resumo" />
+      <RelatorioView r={rel} titulo="Resumo" {...(concursoSlug ? { concursoSlug } : {})} />
     </div>
   );
 }

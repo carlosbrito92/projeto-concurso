@@ -84,6 +84,10 @@ export interface OpcoesSelecao {
   vistas?: Readonly<Record<string, number>>;
   /** Fraqueza do aluno por item do edital (0 = domina, 1 = fraco): puxa mais questões desses assuntos. */
   foco?: Readonly<Record<string, number>>;
+  /** Treino por assunto: só questões cujo item do edital (ou algum item acima dele na trilha) está nesta lista. */
+  assuntos?: readonly string[];
+  /** Revisão: só estas questões (ex.: as que o aluno errou). Continuam valendo a política e os outros filtros. */
+  somenteIds?: Iterable<string>;
 }
 
 export interface ResultadoSelecao {
@@ -115,9 +119,14 @@ export function repartir(n: number, pesos: Record<string, number>): Record<strin
   return out;
 }
 
+/** Cadeia de itens do edital da questão (do mais geral ao mais específico); vazia se não foi classificada. */
+export function trilhaDaQuestao(q: Questao): string[] {
+  return q.classificacao.editalItemTrilha ?? (q.classificacao.editalItemId ? [q.classificacao.editalItemId] : []);
+}
+
 function fraqueza(q: Questao, foco: Readonly<Record<string, number>> | undefined): number {
   if (!foco) return 0;
-  const ids = q.classificacao.editalItemTrilha ?? (q.classificacao.editalItemId ? [q.classificacao.editalItemId] : []);
+  const ids = trilhaDaQuestao(q);
   return ids.reduce((m, id) => Math.max(m, foco[id] ?? 0), 0);
 }
 
@@ -181,6 +190,7 @@ export function selecionar(pool: readonly Questao[], opc: OpcoesSelecao): Result
   const politica = opc.politica ?? POLITICA_PADRAO;
   const rng = criarRng(opc.seed);
   const excluir = new Set(opc.excluirIds ?? []);
+  const somente = opc.somenteIds ? new Set(opc.somenteIds) : null;
   const excluidas: Record<string, number> = {};
   const avisos: string[] = [];
   const elegiveis: Questao[] = [];
@@ -188,6 +198,14 @@ export function selecionar(pool: readonly Questao[], opc: OpcoesSelecao): Result
     const motivo = excluir.has(q.id) ? "excluida_pelo_pedido" : motivoDeExclusao(q, politica);
     if (motivo) {
       excluidas[motivo] = (excluidas[motivo] ?? 0) + 1;
+      continue;
+    }
+    if (somente && !somente.has(q.id)) {
+      excluidas["fora_da_lista"] = (excluidas["fora_da_lista"] ?? 0) + 1;
+      continue;
+    }
+    if (opc.assuntos && !trilhaDaQuestao(q).some((id) => opc.assuntos?.includes(id))) {
+      excluidas["fora_dos_assuntos"] = (excluidas["fora_dos_assuntos"] ?? 0) + 1;
       continue;
     }
     if (opc.disciplinas && !opc.disciplinas.includes(chaveDisciplina(q))) {

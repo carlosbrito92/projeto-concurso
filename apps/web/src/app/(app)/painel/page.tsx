@@ -12,7 +12,9 @@ import { GRUPOS_MATERIAS, materiasSemGrupo } from "@/lib/grupos-materias";
 import { dataCurta, pct, rotuloNivel } from "@/lib/formatar";
 import { repoAtual } from "@/lib/repo/index";
 import { simuladosParaRetomar } from "@/lib/retomar";
-import { panorama } from "@/lib/servico";
+import { estudoDoAluno } from "@/lib/servico";
+import { BotaoTreino } from "@/components/BotaoTreino";
+import { Progresso } from "@/components/Progresso";
 
 export const metadata = { title: "Painel" };
 export const dynamic = "force-dynamic";
@@ -32,11 +34,12 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
     );
   }
   const atual = concursos.find((x) => x.slug === c) ?? concursos[0]!;
-  const [edital, materias, todasMaterias, simulados, recentes, pan, catalogo, modelos] = await Promise.all([
-    repo.obterEdital(atual.slug), repo.materiasDoConcurso(atual.slug), repo.listarMaterias(), repo.listarSimulados(usuario, atual.slug), repo.listarSimulados(usuario), panorama(repo, usuario, atual.slug),
+  const [edital, materias, todasMaterias, simulados, recentes, estudo, catalogo, modelos] = await Promise.all([
+    repo.obterEdital(atual.slug), repo.materiasDoConcurso(atual.slug), repo.listarMaterias(), repo.listarSimulados(usuario, atual.slug), repo.listarSimulados(usuario), estudoDoAluno(repo, usuario, atual.slug, politicaQuestoes()),
     catalogoCacheado(repo, politicaQuestoes()),
     repo.listarModelos(usuario),
   ]);
+  const pan = estudo?.relatorio ?? null;
   // Simulados por matéria (sem concurso), entre os mais recentes do aluno.
   const porMateria = recentes.filter((s) => s.concursoSlug === null);
   const nomeMateria = new Map(todasMaterias.map((m) => [m.slug, m.nome]));
@@ -112,7 +115,12 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
               <p style={{ marginBottom: 0 }}>Com base em {pan.resumo.total} questões: <strong>{pct(pan.resumo.percentual)}</strong> de acerto.</p>
               {pan.focos.length === 0 ? <p>Ainda faltam questões por assunto para apontar o foco.</p> : (
                 <ol style={{ paddingLeft: "var(--e5)" }}>
-                  {pan.focos.slice(0, 5).map((f) => <li key={f.itemId} style={{ marginBottom: "var(--e2)" }}>{f.rotulo}<br /><small>{f.motivo}</small></li>)}
+                  {pan.focos.slice(0, 5).map((f) => (
+                    <li key={f.itemId} style={{ marginBottom: "var(--e3)" }}>
+                      {f.rotulo}<br /><small>{f.motivo}</small>
+                      <div style={{ marginTop: "var(--e2)" }}><BotaoTreino concursoSlug={atual.slug} escopo={f.escopo} id={f.itemId} texto="Treinar este ponto (10 questões)" nome={f.rotulo} /></div>
+                    </li>
+                  ))}
                 </ol>
               )}
               <details>
@@ -129,6 +137,27 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
           )}
         </section>
       </div>
+
+      {estudo && <Progresso p={estudo.progresso} concursoSlug={atual.slug} />}
+
+      {estudo && (
+        <section className="painel pilha-p" aria-labelledby="sec-erros">
+          <h2 id="sec-erros" className="titulo-sec">Meus erros</h2>
+          {estudo.rever.total === 0 ? (
+            <p style={{ marginBottom: 0 }}>Nenhuma questão para rever agora: tudo o que você errou ou deixou em branco já foi acertado depois, ou não está mais disponível. Continue fazendo simulados.</p>
+          ) : (
+            <>
+              <p style={{ marginBottom: 0 }}>
+                <strong>{estudo.rever.total} {estudo.rever.total === 1 ? "questão" : "questões"} para rever</strong>: você errou ou deixou em branco na última vez em que {estudo.rever.total === 1 ? "ela apareceu" : "elas apareceram"}. Acertar de novo tira a questão da lista.
+              </p>
+              <ul style={{ margin: 0 }}>
+                {estudo.rever.porDisciplina.map((d) => <li key={d.chave}>{d.nome}: {d.n}</li>)}
+              </ul>
+              <BotaoTreino concursoSlug={atual.slug} escopo="erros" texto={`Refazer meus erros (até 10)`} nome="questões que errei" />
+            </>
+          )}
+        </section>
+      )}
 
       {materiasOpcoes.length > 0 && (
         <section className="painel pilha-p" aria-labelledby="sec-materia">

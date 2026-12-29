@@ -2,6 +2,7 @@ import type { Relatorio } from "@concurso/engine";
 import { duracao, pct, rotuloNivel } from "@/lib/formatar";
 import { Aviso } from "./Aviso";
 import { Barra } from "./Barra";
+import { BotaoTreino } from "./BotaoTreino";
 
 const numero = (x: number) => x.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
 
@@ -9,7 +10,8 @@ function Nivel({ nivel }: { nivel: string }) {
   return <span className={`nivel nivel-${nivel}`}>{rotuloNivel[nivel] ?? nivel}</span>;
 }
 
-export function RelatorioView({ r, titulo = "Resultado", mostrarErros = true }: { r: Relatorio; titulo?: string; mostrarErros?: boolean }) {
+/** `concursoSlug` liga o botão "Treinar" em cada ponto de foco (só no relatório do aluno; a landing não passa). */
+export function RelatorioView({ r, titulo = "Resultado", mostrarErros = true, concursoSlug }: { r: Relatorio; titulo?: string; mostrarErros?: boolean; concursoSlug?: string }) {
   const { resumo } = r;
   const comDesconto = (resumo.penalidade ?? 0) < 0; // relatórios antigos não têm o campo
   const assuntosFracos = r.porAssunto.filter((a) => a.nivel === "critico" || a.nivel === "atencao").slice(0, 12);
@@ -50,6 +52,7 @@ export function RelatorioView({ r, titulo = "Resultado", mostrarErros = true }: 
                 <strong>{f.rotulo}</strong>
                 <br />
                 <small>{f.escopo === "assunto" ? "assunto do edital" : "disciplina"} · {f.motivo}</small>
+                {concursoSlug && <div style={{ marginTop: "var(--e2)" }}><BotaoTreino concursoSlug={concursoSlug} escopo={f.escopo} id={f.itemId} texto="Treinar este ponto (10 questões)" nome={f.rotulo} /></div>}
               </li>
             ))}
           </ol>
