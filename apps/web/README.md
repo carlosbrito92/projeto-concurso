@@ -46,6 +46,7 @@ node e2e/reportes-demo.cjs ./capturas <pasta-com-axe-core>              # report
 node e2e/registro-demo.cjs ./capturas <pasta-com-axe-core>              # registro de alterações (servidor limpo)
 node e2e/seletor-demo.cjs ./capturas <pasta-com-axe-core>               # seletor de concursos por área
 node e2e/planilha-demo.cjs ./capturas <pasta-com-axe-core>               # modo planilha (NSFW): botão, cookie, abas, título, celular, axe
+node e2e/progresso-demo.cjs ./capturas <pasta-com-axe-core>               # progresso, meus erros, treino e refazer erros (servidor limpo)
 ```
 Auditoria de acessibilidade (axe, WCAG A/AA + boas práticas) nas 6 telas × 2 temas: 0 violações de contraste ou rótulo.
 

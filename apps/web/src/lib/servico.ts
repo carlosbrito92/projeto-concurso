@@ -1,5 +1,5 @@
-import { corrigir, gerarRelatorio, gerarRelatorioAcumulado, montarSimulado, pesosDoEdital, pontuacaoDoEdital, selecionar } from "@concurso/engine";
-import type { Edital, Letra, PoliticaElegibilidade, Pontuacao, Questao, Relatorio } from "@concurso/engine";
+import { corrigir, gerarProgresso, gerarRelatorio, gerarRelatorioAcumulado, montarSimulado, motivoDeExclusao, pesosDoEdital, pontuacaoDoEdital, questoesParaRever, selecionar } from "@concurso/engine";
+import type { Edital, Letra, PoliticaElegibilidade, Pontuacao, Progresso, Questao, Relatorio } from "@concurso/engine";
 import { chavesDaMateria } from "./materias.ts";
 import { validarConfigModelo, validarNomeModelo } from "./modelos.ts";
 import type { ModeloSalvo } from "./modelos.ts";
@@ -18,6 +18,10 @@ export interface PedidoSimulado {
   /** Slug da matéria canônica (ex.: "direito-penal"); vale as disciplinas deste concurso ligadas a ela. Tem prioridade sobre `disciplina`. */
   materia?: string;
   priorizarFracos?: boolean;
+  /** Treino de um ponto fraco: só questões deste item do edital (ou das que estão abaixo dele) ou desta disciplina. */
+  treino?: { escopo: "assunto" | "disciplina"; id: string };
+  /** Refazer o que errou: só as questões que o aluno errou (ou deixou em branco) da última vez em que apareceram. */
+  refazerErros?: boolean;
 }
 
 /** Reforço: o que o aluno já errou vira "fraqueza" por item do edital (0 domina, 1 fraco), via relatório acumulado. */
@@ -40,12 +44,24 @@ export async function criarSimulado(
   const edital = await repo.obterEdital(pedido.concursoSlug);
   if (!edital) throw new ErroDeNegocio("Concurso não encontrado.");
 
+  if (pedido.treino && pedido.refazerErros) throw new ErroDeNegocio("Escolha treinar um assunto ou refazer seus erros, não os dois ao mesmo tempo.");
+  if (pedido.treino) {
+    const { escopo, id } = pedido.treino;
+    const existe = escopo === "assunto" ? edital.disciplinas.some((d) => d.itens.some((i) => i.id === id)) : id.split("+").every((x) => edital.disciplinas.some((d) => d.id === x));
+    if (!existe) throw new ErroDeNegocio("Esse assunto não existe neste concurso. Volte ao painel e escolha de novo.");
+  }
+
   const [pool, vistas, sessoes] = await Promise.all([
     repo.carregarPool(pedido.concursoSlug),
     repo.vistasDoUsuario(usuarioId, pedido.concursoSlug),
-    pedido.priorizarFracos ? repo.sessoesFinalizadas(usuarioId, pedido.concursoSlug) : Promise.resolve([]),
+    pedido.priorizarFracos || pedido.refazerErros ? repo.sessoesFinalizadas(usuarioId, pedido.concursoSlug) : Promise.resolve([]),
   ]);
-  const foco = sessoes.length > 0 ? fracosDoRelatorio(gerarRelatorioAcumulado(sessoes, { edital })) : undefined;
+  const foco = pedido.priorizarFracos && sessoes.length > 0 ? fracosDoRelatorio(gerarRelatorioAcumulado(sessoes, { edital })) : undefined;
+  let idsParaRever: string[] | undefined;
+  if (pedido.refazerErros) {
+    idsParaRever = questoesParaRever(sessoes).map((x) => x.questaoId);
+    if (idsParaRever.length === 0) throw new ErroDeNegocio("Você não tem erros para refazer neste concurso. Quando errar ou deixar questões em branco, elas aparecem aqui.");
+  }
 
   // Matéria canônica: vira as disciplinas deste concurso ligadas a ela (tabelas materia/disciplina_materia).
   let disciplinasAlvo: string[] | undefined = pedido.disciplina ? [pedido.disciplina] : undefined;
@@ -56,6 +72,7 @@ export async function criarSimulado(
     materia = { slug: m.slug, nome: m.nome };
     disciplinasAlvo = m.disciplinas;
   }
+  if (pedido.treino?.escopo === "disciplina") disciplinasAlvo = pedido.treino.id.split("+");
   // A prova pode ter disciplinas agrupadas (ex.: "D07+D08"): vale toda chave que contenha uma das disciplinas escolhidas.
   const chaves = disciplinasAlvo ? chavesDaMateria(pool, disciplinasAlvo) : undefined;
 
@@ -68,10 +85,16 @@ export async function criarSimulado(
     vistas,
     ...(foco ? { foco } : {}),
     ...(chaves ? { disciplinas: chaves } : {}),
+    ...(pedido.treino?.escopo === "assunto" ? { assuntos: [pedido.treino.id] } : {}),
+    ...(idsParaRever ? { somenteIds: idsParaRever } : {}),
   });
   if (sel.questoes.length === 0) {
     throw new ErroDeNegocio(
-      "Ainda não há questões liberadas para este concurso. Estamos validando o conteúdo; volte em breve.",
+      idsParaRever
+        ? "As questões que você errou não estão disponíveis agora para um novo simulado. Tente treinar por assunto ou fazer um simulado novo."
+        : pedido.treino
+          ? "Ainda não há questões liberadas deste assunto. Tente treinar a disciplina inteira ou outro assunto."
+          : "Ainda não há questões liberadas para este concurso. Estamos validando o conteúdo; volte em breve.",
     );
   }
   const simulado = montarSimulado(sel.questoes, {
@@ -83,13 +106,15 @@ export async function criarSimulado(
   });
   await repo.criarSimulado(usuarioId, pedido.concursoSlug, simulado, {
     // O banco aceita os modos misto/disciplina/revisao: simulado por matéria (dentro do concurso) é gravado como "disciplina".
-    modo: disciplinasAlvo ? "disciplina" : "misto",
+    modo: idsParaRever ? "revisao" : disciplinasAlvo || pedido.treino ? "disciplina" : "misto",
     config: {
       n: pedido.n,
       disciplina: materia ? null : (pedido.disciplina ?? null),
       materia: materia?.slug ?? null,
       ...(materia ? { materiaNome: materia.nome, disciplinas: disciplinasAlvo } : {}),
       priorizarFracos: !!pedido.priorizarFracos,
+      ...(pedido.treino ? { treino: pedido.treino } : {}),
+      ...(idsParaRever ? { revisao: true } : {}),
       avisos: sel.avisos,
     },
   });
@@ -288,6 +313,46 @@ export async function panorama(repo: Repositorio, usuarioId: string, slug: strin
   if (sessoes.length === 0) return null;
   const edital = await repo.obterEdital(slug);
   return gerarRelatorioAcumulado(sessoes, edital ? { edital, pontuacao: pontuacaoDoEdital(edital.prova) } : {});
+}
+
+export interface ResumoParaRever {
+  /** Questões que o aluno errou (ou deixou em branco) na última vez e que ainda podem ser servidas. */
+  total: number;
+  porDisciplina: Array<{ chave: string; nome: string; n: number }>;
+}
+
+export interface EstudoDoAluno {
+  relatorio: Relatorio;
+  progresso: Progresso;
+  rever: ResumoParaRever;
+}
+
+/**
+ * Tudo o que o painel de estudo precisa de um concurso, lendo os simulados do aluno UMA vez: relatório acumulado (onde focar),
+ * progresso (recentes x anteriores) e o que falta rever. null se o aluno ainda não finalizou nenhum simulado.
+ * Em `rever` só entram questões que a política ainda deixa servir: o botão "refazer" nunca promete o que não pode entregar.
+ */
+export async function estudoDoAluno(repo: Repositorio, usuarioId: string, slug: string, politica: PoliticaElegibilidade): Promise<EstudoDoAluno | null> {
+  const sessoes = await repo.sessoesFinalizadas(usuarioId, slug);
+  if (sessoes.length === 0) return null;
+  const edital = await repo.obterEdital(slug);
+  const opc = edital ? { edital, pontuacao: pontuacaoDoEdital(edital.prova) } : {};
+  let rever = questoesParaRever(sessoes);
+  if (rever.length > 0) {
+    const servivel = new Set((await repo.carregarPool(slug)).filter((q) => motivoDeExclusao(q, politica) === null).map((q) => q.id));
+    rever = rever.filter((r) => servivel.has(r.questaoId));
+  }
+  const porDisc = new Map<string, { chave: string; nome: string; n: number }>();
+  for (const r of rever) {
+    const x = porDisc.get(r.disciplinaChave) ?? { chave: r.disciplinaChave, nome: r.disciplina, n: 0 };
+    x.n += 1;
+    porDisc.set(r.disciplinaChave, x);
+  }
+  return {
+    relatorio: gerarRelatorioAcumulado(sessoes, opc),
+    progresso: gerarProgresso(sessoes, opc),
+    rever: { total: rever.length, porDisciplina: [...porDisc.values()].sort((a, b) => b.n - a.n || (a.nome < b.nome ? -1 : 1)) },
+  };
 }
 
 /**

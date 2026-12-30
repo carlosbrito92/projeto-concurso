@@ -5,3 +5,4 @@ export * from "./selecao.ts";
 export * from "./simulado.ts";
 export * from "./correcao.ts";
 export * from "./relatorio.ts";
+export * from "./progresso.ts";

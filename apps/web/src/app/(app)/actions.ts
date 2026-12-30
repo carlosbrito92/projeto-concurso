@@ -45,6 +45,35 @@ export async function criarSimuladoAction(_anterior: EstadoForm, dados: FormData
   redirect(`/simulado/${id}`);
 }
 
+/**
+ * Treinar um ponto fraco ou refazer os erros, com um toque. `escopo` = "assunto" (item do edital), "disciplina" ou "erros"
+ * (as questões que o aluno errou ou deixou em branco da última vez). Sempre 10 questões: é um treino curto.
+ */
+export async function treinarAction(_anterior: EstadoForm, dados: FormData): Promise<EstadoForm> {
+  const usuario = await usuarioAtualId();
+  const slug = String(dados.get("concurso") ?? "");
+  const escopo = String(dados.get("escopo") ?? "");
+  const id = String(dados.get("id") ?? "");
+  if (!/^[a-z0-9-]{1,80}$/.test(slug) || !["assunto", "disciplina", "erros"].includes(escopo)) return { erro: "Não entendi o pedido. Recarregue a página e tente de novo." };
+  if (escopo !== "erros" && !/^[A-Za-z0-9:+._-]{1,80}$/.test(id)) return { erro: "Assunto inválido. Recarregue a página e tente de novo." };
+
+  let simuladoId: string;
+  try {
+    simuladoId = await criarSimulado(
+      repoAtual(),
+      usuario,
+      { concursoSlug: slug, n: 10, ...(escopo === "erros" ? { refazerErros: true } : { treino: { escopo: escopo as "assunto" | "disciplina", id } }) },
+      politicaQuestoes(),
+      { agora: () => new Date(), novoId: () => randomUUID(), aleatorio: () => randomBytes(6).toString("hex") },
+    );
+  } catch (e) {
+    if (ehErroDeNegocio(e)) return { erro: e.message };
+    console.error("treinarAction", e);
+    return { erro: "Não foi possível montar o treino agora. Isso costuma ser instabilidade passageira: tente de novo em instantes." };
+  }
+  redirect(`/simulado/${simuladoId}`);
+}
+
 /** Simulado por matérias (uma ou várias), de vários concursos: matérias, formato, quantidade e filtros (concursos, bancas, ano). */
 export async function criarSimuladoMateriaAction(_anterior: EstadoForm, dados: FormData): Promise<EstadoForm> {
   const usuario = await usuarioAtualId();

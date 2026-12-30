@@ -81,7 +81,8 @@ p { margin: 0 0 var(--e4); max-width: 65ch; }
 a { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 a:hover { background: var(--primario); color: var(--primario-texto); text-decoration: none; }
 ul, ol { margin: 0 0 var(--e4); padding-left: var(--e5); max-width: 65ch; }
-table { border-collapse: collapse; width: 100%; font-size: var(--t-sm); }
+/* position: relative prende o texto escondido (.so-leitor, absoluto) à tabela: sem isso ele escapava do contêiner com rolagem e alargava a página no celular */
+table { border-collapse: collapse; width: 100%; font-size: var(--t-sm); position: relative; }
 th, td { text-align: left; padding: var(--e2) var(--e3); border-bottom: 1px dashed var(--linha-suave); vertical-align: top; }
 thead th { font-weight: 700; border-bottom: 1px solid var(--linha); }
 tbody th { font-weight: 400; }
@@ -398,3 +399,8 @@ textarea { min-height: 96px; resize: vertical; line-height: 1.5; }
   :root[data-visual="planilha"] .exemplo, :root[data-visual="planilha"] .reporte { border-style: solid; border-color: var(--xl-borda); background: #fff; }
   :root[data-visual="planilha"] .toast { bottom: 44px; }
 }
+
+/* ---- progresso e treino ---- */
+.treino-form { display: flex; flex-wrap: wrap; gap: var(--e2); align-items: center; }
+.tendencia { font-weight: 700; white-space: nowrap; }
+.tendencia-piorou { color: var(--perigo); }
